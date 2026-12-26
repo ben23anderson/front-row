@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Front Row</title>
+<meta name="description" content="A fashion show game. Cast the models, design the clothes and the runway, pick the music, then watch the show.">
+<meta name="theme-color" content="#3b0f3f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e8178a'/%3E%3Cpath d='M16 5l3.3 7 7.7.9-5.7 5.2 1.6 7.6L16 21.9l-6.9 3.8 1.6-7.6L5 12.9l7.7-.9z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+
+<main id="home">
+  <div class="marquee">
+    <canvas id="home_canvas" role="img" aria-label="Models walking a runway"></canvas>
+    <div class="marquee_words">
+      <h1>Front Row</h1>
+      <p>You cast it, dress it, light it and cue the music. Then the lights go down.</p>
+      <button id="home_next" class="big"></button>
+    </div>
+  </div>
+  <section class="invites">
+    <h2>Your invitations</h2>
+    <ol id="home_list"></ol>
+  </section>
+</main>
+
+<main id="studio">
+  <header>
+    <button id="studio_home" class="quiet">Home</button>
+    <strong id="studio_theme"></strong>
+    <button id="studio_brief" class="quiet">Brief</button>
+  </header>
+  <div class="mirror_wrap">
+    <canvas id="mirror" role="img" aria-label="Preview of your show"></canvas>
+    <div id="lineup" class="lineup"></div>
+    <button id="surprise" class="surprise">Surprise me</button>
+  </div>
+  <div class="workbench">
+    <nav id="steps" class="rail" aria-label="Steps"></nav>
+    <section id="panel"></section>
+    <footer><button id="next" class="big"></button></footer>
+  </div>
+</main>
+
+<main id="show">
+  <canvas id="stage" role="img" aria-label="Your fashion show"></canvas>
+  <div class="title_card"><h2 id="title_name"></h2><p id="title_client"></p></div>
+  <div id="caption" class="caption"></div>
+  <div class="show_buttons">
+    <button id="mute" aria-pressed="false">Mute</button>
+    <button id="skip">Skip to the end</button>
+  </div>
+</main>
+
+<main id="result">
+  <div class="result_words">
+    <h2 id="result_title"></h2>
+    <div id="result_stars"></div>
+    <div id="result_reviews"></div>
+    <p id="result_note"></p>
+    <div class="result_buttons">
+      <button id="result_next" class="big"></button>
+      <button id="result_again" class="plain">Watch again</button>
+      <button id="result_edit" class="plain">Change this show</button>
+      <button id="result_home" class="plain">Home</button>
+    </div>
+  </div>
+  <figure>
+    <img id="lookbook" alt="">
+    <figcaption><a id="save_picture">Save the lookbook</a></figcaption>
+  </figure>
+</main>
+
+<dialog id="brief" aria-labelledby="brief_name">
+  <p id="brief_client"></p>
+  <h2 id="brief_name"></h2>
+  <p id="brief_text"></p>
+  <div id="brief_colors" class="brief_colors"></div>
+  <button id="brief_go" class="big"></button>
+  <button id="brief_close" class="plain">Close</button>
+</dialog>
+
+<script src="js/data.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/music.js"></script>
+<script src="js/score.js"></script>
+<script src="js/show.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
