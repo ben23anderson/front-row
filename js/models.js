@@ -1,21 +1,22 @@
 /*
  * Front Row: the models, made from pictures.
- * Each model and dress pairing has a walk (18 frames on one sheet) and a close-up, in a white dress with a bare face.
- * A matching data picture says which pixels are dress, print or makeup, so any color can be added in the browser.
+ * Every model shares one body and one walk, so there is a set of pictures per dress and a set per head.
+ * Here the dress is dyed, the skin is matched to the model, the makeup goes on, and the head joins the body.
  *
- * Data picture: red is how much of the pixel is dress.
- *   On the dress: green holds stripes (high half) and dots (low half), blue holds flowers.
- *   On the face: green is how much makeup, blue says which kind (80 lips, 160 eyeshadow, 240 blush).
+ * Each picture has a data picture beside it.
+ *   Bodies: red is how much of the pixel is dress. Green holds stripes (high half) and dots (low half), blue holds flowers.
+ *   Heads: green is how much makeup, blue says which kind (80 lips, 160 eyeshadow, 240 blush).
  */
 
 const CELL = { w: 280, h: 880, across: 9 };
+const HEAD = { w: 264, h: 318, x: 8, across: 9 }; // x: where the head sits in a walk frame
 const CLOSE = { w: 720, h: 900 };
-const THUMB = { w: 140, h: 440 };
 const FRAMES = 18;
 const FEET = 0.95; // How far down each walk frame the floor is
 
 const pictures = {};
 const dressed = {};
+const portraits = {};
 let when_loaded = function () {};
 let pictures_failed = false;
 
@@ -43,8 +44,8 @@ function cut_out(image, x, y, w, h) {
   return { canvas: canvas, ctx: ctx, data: ctx.getImageData(0, 0, w, h) };
 }
 
-/** @private Dye the dress and paint the makeup on one part of a picture. */
-function dye(image, map, x, y, w, h, look) {
+/** @private Dye the dress, match the skin and paint the makeup on one part of a picture. Heads already have their own skin. */
+function dye(image, map, x, y, w, h, look, skin) {
   const out = cut_out(image, x, y, w, h);
   const px = out.data.data;
   const info = cut_out(map, x, y, w, h).data.data;
@@ -84,7 +85,7 @@ function dye(image, map, x, y, w, h, look) {
       for (let n = 0; n < 3; n++) {
         const color = main[n] + (second[n] - main[n]) * print;
         const value = Math.min(1, color * lit + glow * (1 - color * 0.6));
-        px[i + n] = px[i + n] * (1 - cloth) + value * 255 * cloth;
+        px[i + n] = px[i + n] * (skin ? skin[n] : 1) * (1 - cloth) + value * 255 * cloth;
       }
     } else if (info[i + 1]) {
       const kind = Math.round(info[i + 2] / 80);
@@ -93,13 +94,15 @@ function dye(image, map, x, y, w, h, look) {
       const amount = info[i + 1] / 255 * strength[kind];
       const light = (px[i] + px[i + 1] + px[i + 2]) / 765;
       for (let n = 0; n < 3; n++) px[i + n] = Math.min(255, px[i + n] * (1 - amount) + paint[n] * (0.16 + light * 1.3) * 255 * amount);
+    } else if (skin) {
+      for (let n = 0; n < 3; n++) px[i + n] = Math.min(255, px[i + n] * skin[n]);
     }
   }
   out.ctx.putImageData(out.data, 0, 0);
   return out.canvas;
 }
 
-/** @private Everything already dyed for a look. Only the last few looks are kept, to save memory. */
+/** @private Everything already made for a look. Only the last few looks are kept, to save memory. */
 function wardrobe_of(look) {
   const key = JSON.stringify([look.model, look.dress, look.makeup.lips, look.makeup.shadow, look.makeup.blush]);
   if (!dressed[key]) {
@@ -111,33 +114,60 @@ function wardrobe_of(look) {
   return dressed[key];
 }
 
-function art_name(look) { return look.model + '_' + look.dress.item; }
+/** @private The four pictures a look is made from, or null while they load. kind is '' for the walk or '_close'. */
+function parts_of(look, kind) {
+  const names = ['body_' + look.dress.item + kind, 'body_' + look.dress.item + kind + '_map', 'head_' + look.model + kind, 'head_' + look.model + kind + '_map'];
+  const parts = names.map(get_picture);
+  return parts.every(Boolean) ? parts : null;
+}
+
+/** @private Make one frame of the walk. */
+function make_frame(look, n) {
+  const parts = parts_of(look, '');
+  if (!parts) return null;
+  const col = n % CELL.across;
+  const row = Math.floor(n / CELL.across);
+  const body = dye(parts[0], parts[1], col * CELL.w, row * CELL.h, CELL.w, CELL.h, look, MODELS[look.model].skin);
+  body.getContext('2d').drawImage(dye(parts[2], parts[3], col * HEAD.w, row * HEAD.h, HEAD.w, HEAD.h, look), HEAD.x, 0);
+  return body;
+}
+
+/** @private Make the close-up. */
+function make_close(look) {
+  const parts = parts_of(look, '_close');
+  if (!parts) return null;
+  const body = dye(parts[0], parts[1], 0, 0, CLOSE.w, CLOSE.h, look, MODELS[look.model].skin);
+  body.getContext('2d').drawImage(dye(parts[2], parts[3], 0, 0, CLOSE.w, CLOSE.h, look), 0, 0);
+  return body;
+}
 
 /** One frame of a look's walk, or null while its pictures load. */
 function look_frame(look, n) {
-  const image = get_picture(art_name(look));
-  const map = get_picture(art_name(look) + '_map');
-  if (!image || !map) return null;
   const frames = wardrobe_of(look).frames;
-  if (!frames[n]) frames[n] = dye(image, map, n % CELL.across * CELL.w, Math.floor(n / CELL.across) * CELL.h, CELL.w, CELL.h, look);
+  if (!frames[n]) frames[n] = make_frame(look, n);
   return frames[n];
 }
 
 /** The close-up of a look, or null while its pictures load. */
 function look_close(look) {
-  const image = get_picture(art_name(look) + '_close');
-  const map = get_picture(art_name(look) + '_close_map');
-  if (!image || !map) return null;
   const all = wardrobe_of(look);
-  if (!all.close) all.close = dye(image, map, 0, 0, CLOSE.w, CLOSE.h, look);
+  if (!all.close) all.close = make_close(look);
   return all.close;
 }
 
-/** A small standing picture of a look, or null while it loads. */
-function look_thumb(look) {
-  const image = get_picture(art_name(look) + '_thumb');
-  const map = get_picture(art_name(look) + '_thumb_map');
-  return image && map ? dye(image, map, 0, 0, THUMB.w, THUMB.h, look) : null;
+/** A small portrait for the casting board, made once and kept. */
+function look_portrait(look) {
+  if (!portraits[look.model]) {
+    const close = make_close(look);
+    if (!close) return null;
+    const small = document.createElement('canvas');
+    small.width = small.height = 260;
+    const ctx = small.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(close, 130, 10, 460, 460, 0, 0, 260, 260);
+    portraits[look.model] = small;
+  }
+  return portraits[look.model];
 }
 
 /** Get one more picture of these looks ready. Returns true when there is nothing left to do. */

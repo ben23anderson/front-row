@@ -10,7 +10,7 @@ Play: https://ben23anderson.github.io/front-row/
 ## What's in it
 
 - 8 themed invitations, from a garden party to a palace ball, plus an open studio with no brief
-- 3 realistic models with recorded walks
+- 14 models, softly illustrated, with recorded movement. Up to five walk in a show
 - 3 dresses with simulated fabric, in 20 colors and 6 fabrics and prints
 - 9 makeup looks you can change part by part
 - 12 backdrops, 9 floors, 4 runway shapes, lights and effects
@@ -28,7 +28,7 @@ The game reads its pictures pixel by pixel, which browsers only allow from a web
 | --- | --- |
 | `index.html`, `style.css` | The page and its look |
 | `js/data.js` | Models, dresses, makeup, sets and themes. Start here to add something |
-| `js/models.js` | Loads the pictures, dyes the dresses and paints the makeup |
+| `js/models.js` | Loads the pictures, dyes the dresses, matches the skin, paints the makeup and joins head to body |
 | `js/stage.js` | Draws the runway, backdrops, lights, crowd and effects |
 | `js/music.js` | The tracks and the band that plays them |
 | `js/score.js` | How the critics judge a show |

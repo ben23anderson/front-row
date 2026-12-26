@@ -12,7 +12,9 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 function side_by_side(n) {
   if (n === 1) return [[0, 1.08]];
   if (n === 2) return [[-0.46, 1.3], [0.46, 1.3]];
-  return [[-0.8, 1.6], [0, 1.32], [0.8, 1.6]];
+  if (n === 3) return [[-0.8, 1.6], [0, 1.32], [0.8, 1.6]];
+  if (n === 4) return [[-1.05, 1.95], [-0.38, 1.5], [0.38, 1.5], [1.05, 1.95]];
+  return [[-1.15, 2.1], [-0.68, 1.75], [0, 1.4], [0.68, 1.75], [1.15, 2.1]];
 }
 
 /** Plan when each model walks, when the camera moves in on her, and when the finale starts. */
@@ -100,11 +102,11 @@ function make_lookbook(design, theme, stars) {
   const w = 540;
   const h = 720;
   const n = design.looks.length;
-  // Two looks sit under a wide cover. One or three sit beside a tall one.
-  const wide = n === 2;
+  // An even number of looks sits under a wide cover. An odd number sits beside a tall one.
+  const wide = n % 2 === 0;
   const page = document.createElement('canvas');
   page.width = w * 2;
-  page.height = wide ? h + 360 : h * (n + 1) / 2;
+  page.height = wide ? h * n / 2 + 360 : h * (n + 1) / 2;
   const ctx = page.getContext('2d');
   const cover_w = wide ? w * 2 : w;
   const cover_h = wide ? 360 : h;

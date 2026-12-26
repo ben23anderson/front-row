@@ -6,8 +6,10 @@
 const SAVE_KEY = 'front_row_save_2';
 const STEPS = { models: 'Models', clothes: 'Clothes', makeup: 'Makeup', runway: 'Runway', music: 'Music' };
 
-// Left and top of each face in the close-up pictures
-const FACES = { imani: [255, 105], mei: [255, 105], freya: [255, 105] };
+const MOST_MODELS = 5; // More would make the show too long, and crowd the finale
+
+// Where the face is in every close-up picture
+const FACE = { x: 252, y: 122, w: 216, h: 226 };
 const $ = function (id) { return document.getElementById(id); };
 
 let save = { stars: {}, draft: null };
@@ -47,7 +49,8 @@ function new_makeup(key) {
 
 /** A model in the simple black dress she arrives in. */
 function new_look(id) {
-  const dress = { imani: 'swing', mei: 'slip', freya: 'gown' }[id];
+  const dresses = Object.keys(DRESSES);
+  const dress = dresses[Object.keys(MODELS).indexOf(id) % dresses.length];
   return { model: id, dress: { item: dress, color: 'black', color_2: 'white', fabric: 'crepe' }, makeup: new_makeup('fresh') };
 }
 
@@ -67,9 +70,14 @@ function surprise_dress(look, for_theme) {
 
 function surprise_makeup(look, for_theme) { look.makeup = new_makeup(pick_for(MAKEUP, for_theme)); }
 
+/** @private Three models, different every time. */
+function first_cast() {
+  return Object.keys(MODELS).map(function (id) { return { id: id, at: Math.random() }; }).sort(function (a, b) { return a.at - b.at; }).slice(0, 3).map(function (m) { return new_look(m.id); });
+}
+
 function new_design(for_theme) {
   return {
-    theme_id: for_theme.id, looks: ['imani', 'mei', 'freya'].map(new_look),
+    theme_id: for_theme.id, looks: first_cast(),
     backdrop: 'curtain', floor: 'white', shape: 'straight', light: 'white', effect: 'none',
     music: { track: 'pop', tempo: 'normal', layers: { beat: true, bass: true, keys: true, tune: true } }, formation: 'solo'
   };
@@ -79,7 +87,6 @@ function new_design(for_theme) {
 function random_show() {
   const for_theme = pick(THEMES);
   const d = new_design(for_theme);
-  d.looks.sort(function () { return Math.random() - 0.5; });
   d.looks.forEach(function (look) { surprise_dress(look, for_theme); surprise_makeup(look, for_theme); });
   ['backdrop', 'floor', 'effect'].forEach(function (key) {
     const list = { backdrop: BACKDROPS, floor: FLOORS, effect: EFFECTS }[key];
@@ -200,10 +207,11 @@ function tiles(act, chosen, list, kind) {
 
 const panels = {
   models: function () {
-    return '<h2>Choose your models</h2><p>They walk in the order you tap them.</p><div class="cast">' +
+    const full = design.looks.length >= MOST_MODELS;
+    return '<h2>Choose your models</h2><p>' + (design.looks.length ? 'Walking: ' + design.looks.map(function (l) { return MODELS[l.model].name; }).join(', ') + '. ' : '') + (full ? 'Your cast is full. Tap someone to let her go.' : 'Tap to add or remove. Five at most.') + '</p><div class="cast">' +
       Object.keys(MODELS).map(function (id) {
         const place = design.looks.findIndex(function (l) { return l.model === id; });
-        return '<button data-act="cast" data-value="' + id + '" aria-pressed="' + (place >= 0) + '"><canvas data-thumb="model" data-key="' + id + '"></canvas>' +
+        return '<button data-act="cast" data-value="' + id + '" aria-pressed="' + (place >= 0) + '"' + (full && place < 0 ? ' disabled' : '') + '><canvas data-thumb="model" data-key="' + id + '"></canvas>' +
           (place >= 0 ? '<b>' + (place + 1) + '</b>' : '') + '<span>' + MODELS[id].name + '</span><small>' + MODELS[id].note + '</small></button>';
       }).join('') + '</div><h3>How they come out</h3><div class="tracks">' + Object.keys(FORMATIONS).map(function (key) {
         return '<button data-act="formation" data-value="' + key + '" aria-pressed="' + (design.formation === key) + '"><span><strong>' + FORMATIONS[key].name + '</strong><small>' + FORMATIONS[key].note + '</small></span></button>';
@@ -261,8 +269,8 @@ function draw_thumbs() {
     const key = canvas.dataset.key;
     const kind = canvas.dataset.thumb;
     const look = design.looks[current];
-    if (kind === 'model') draw_part(canvas, look_close(design.looks.find(function (l) { return l.model === key; }) || new_look(key)), 130, 20, 460, 460);
-    if (kind === 'dress') draw_part(canvas, look_thumb(Object.assign({}, look, { dress: Object.assign({}, look.dress, { item: key }) })), 0, 40, THUMB.w, THUMB.h - 40, true);
+    if (kind === 'model') draw_portrait(canvas, key);
+    if (kind === 'dress') draw_part(canvas, make_frame(Object.assign({}, look, { dress: Object.assign({}, look.dress, { item: key }) }), 7), 0, 0, CELL.w, CELL.h, true);
     if (kind === 'makeup') draw_face(canvas, look, new_makeup(key));
     if (kind === 'backdrop') { const ctx = fit_canvas(canvas); draw_backdrop(ctx, key, canvas.clientWidth, canvas.clientHeight, 2, 0); }
     if (kind === 'floor') {
@@ -276,12 +284,18 @@ function draw_thumbs() {
   });
 }
 
+/** @private A model on the casting board: in her look if she is cast, or as she arrived. */
+function draw_portrait(canvas, id) {
+  const look = design.looks.find(function (l) { return l.model === id; });
+  if (look) draw_part(canvas, look_close(look), 130, 10, 460, 460);
+  else draw_part(canvas, look_portrait(new_look(id)), 0, 0, 260, 260);
+}
+
 /** @private A face in a makeup look, for its picture button. */
 function draw_face(canvas, look, makeup) {
-  const image = get_picture(art_name(look) + '_close');
-  const map = get_picture(art_name(look) + '_close_map');
-  const box = FACES[look.model];
-  draw_part(canvas, image && map ? dye(image, map, box[0], box[1], 210, 220, Object.assign({}, look, { makeup: makeup })) : null, 0, 0, 210, 220);
+  const image = get_picture('head_' + look.model + '_close');
+  const map = get_picture('head_' + look.model + '_close_map');
+  draw_part(canvas, image && map ? dye(image, map, FACE.x, FACE.y, FACE.w, FACE.h, Object.assign({}, look, { makeup: makeup })) : null, 0, 0, FACE.w, FACE.h);
 }
 
 function draw_studio() {

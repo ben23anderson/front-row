@@ -1,7 +1,7 @@
 /*
  * Front Row: everything the player can choose from.
  * Tags on each item are what the critics look for in a theme.
- * Every model and dress pairing has its own pictures in art/. tools/README.md explains how to make more.
+ * Every dress and every head has its own pictures in art/. tools/README.md explains how to make more.
  */
 
 const COLORS = {
@@ -53,10 +53,22 @@ const MAKEUP = {
   starlet: { name: 'Starlet', tags: ['formal', 'royal', 'retro', 'winter'], lips: 'berry', shadow: 'rose', blush: 'berry' }
 };
 
+/* skin: how much red, green and blue to keep from the shared body, so it matches her face. */
 const MODELS = {
-  imani: { name: 'Imani', note: 'Never misses a beat' },
-  mei: { name: 'Mei', note: 'Cool under any light' },
-  freya: { name: 'Freya', note: 'Laughs before every show' }
+  imani: { name: 'Imani', note: 'Never misses a beat', skin: [0.87, 0.78, 0.68] },
+  mei: { name: 'Mei', note: 'Cool under any light', skin: [0.96, 0.93, 0.92] },
+  freya: { name: 'Freya', note: 'Laughs before every show', skin: [0.97, 0.96, 0.95] },
+  lucia: { name: 'Lucia', note: 'Always first to rehearsal', skin: [0.97, 0.94, 0.91] },
+  rowan: { name: 'Rowan', note: 'Hums along backstage', skin: [1.00, 0.97, 0.97] },
+  elsie: { name: 'Elsie', note: 'Collects vintage pins', skin: [0.97, 0.95, 0.94] },
+  clara: { name: 'Clara', note: 'Trained as a dancer', skin: [0.99, 0.98, 0.97] },
+  priya: { name: 'Priya', note: 'Knows everyone by name', skin: [0.88, 0.81, 0.76] },
+  zuri: { name: 'Zuri', note: 'Calm in any crowd', skin: [0.76, 0.70, 0.65] },
+  nia: { name: 'Nia', note: 'Saves her smile for last', skin: [0.77, 0.69, 0.63] },
+  noor: { name: 'Noor', note: 'Sketches between fittings', skin: [0.96, 0.94, 0.93] },
+  sloane: { name: 'Sloane', note: 'Loves a bold color', skin: [1.03, 1.04, 1.06] },
+  hana: { name: 'Hana', note: 'Brings snacks for the crew', skin: [0.98, 0.97, 0.96] },
+  june: { name: 'June', note: 'New hair every season', skin: [0.97, 0.97, 0.98] }
 };
 
 const BACKDROPS = {

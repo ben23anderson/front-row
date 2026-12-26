@@ -98,9 +98,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--plum); outline-
 .tiles canvas[data-thumb="dress"] { height: 150px; }
 .tiles [aria-pressed="true"] canvas { box-shadow: 0 0 0 3.5px var(--fuchsia); }
 
-.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 10px; }
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 10px; }
 .cast button { position: relative; padding: 0; text-align: center; display: grid; align-content: start; }
-.cast canvas { width: 100%; height: 108px; background: #fff; border-radius: 50% 50% 6px 6px; }
+.cast button:disabled { opacity: .45; }
+.cast canvas { width: 100%; height: 100px; background: #fff; border-radius: 50% 50% 6px 6px; }
 .cast span { font-weight: 800; margin-top: 5px; }
 .cast small { color: #7a4a78; line-height: 1.25; }
 .cast b { position: absolute; right: 4px; top: 4px; width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: var(--fuchsia); color: #fff; }
