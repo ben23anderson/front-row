@@ -420,30 +420,51 @@ function draw_scene(ctx, w, h, design, o) {
 
   ctx.fillStyle = '#2b0f33';
   ctx.fillRect(0, 0, w, h);
-  draw_backdrop(ctx, design.backdrop, w, view.back_y + 1, time, beat);
-  // The hall floor, darker toward the seats
-  wash_floor(ctx, view);
-  draw_beams(ctx, view, design, time);
-  if (!o.empty) draw_crowd(ctx, view, time, beat, o.cheer || 0, o.flashes);
+  // Everything behind the models is drawn small, then enlarged, so it falls out of focus like a photograph.
+  const small = 0.3;
+  const back = soft_canvas('back', w * small, h * small);
+  back.setTransform(small, 0, 0, small, 0, 0);
+  draw_backdrop(back, design.backdrop, w, view.back_y + 1, time, beat);
+  wash_floor(back, view);
+  draw_beams(back, view, design, time);
+  if (!o.empty) draw_crowd(back, view, time, beat, o.cheer || 0, o.flashes);
+  // Shifted copies average into a smooth blur while the picture is still small.
+  const soft = soft_canvas('soft', w * small, h * small);
+  soft.setTransform(1, 0, 0, 1, 0, 0);
+  [[0, 0], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(function (shift, i) {
+    soft.globalAlpha = 1 / (i + 1);
+    soft.drawImage(back.canvas, shift[0], shift[1]);
+  });
+  soft.globalAlpha = 1;
+  ctx.drawImage(soft.canvas, 0, 0, w, h);
   draw_floor(ctx, view, design, time, beat);
+  draw_light_pool(ctx, view, design);
 
   const models = (o.models || []).slice().sort(function (a, b) { return b.d - a.d; });
   const gloss = FLOORS[design.floor].gloss;
   models.forEach(function (m) {
     const p = project(view, m.x, m.d);
+    // Draw the model once, then use that picture for both the model and the reflection.
+    const sharp = Math.abs(ctx.getTransform().d);
+    const box = { w: 300 * p.scale, h: 540 * p.scale, up: 515 * p.scale };
+    const sprite = soft_canvas('model', box.w * sharp, box.h * sharp);
+    sprite.setTransform(1, 0, 0, 1, 0, 0);
+    sprite.clearRect(0, 0, sprite.canvas.width, sprite.canvas.height);
+    sprite.setTransform(sharp * p.scale, 0, 0, sharp * p.scale, box.w * sharp / 2, box.up * sharp);
+    draw_model(sprite, m.look, m.pose);
+    const flip = m.flip || 1;
     if (gloss) {
       ctx.save();
       trace(ctx, view, runway_outline(design.shape)); ctx.clip();
       ctx.globalAlpha = gloss;
-      ctx.translate(p.x, p.y); ctx.scale(p.scale * (m.flip || 1), -p.scale * 0.6);
-      draw_model(ctx, m.look, m.pose);
+      ctx.translate(p.x, p.y); ctx.scale(flip, -0.6);
+      ctx.drawImage(sprite.canvas, -box.w / 2, -box.up, sprite.canvas.width / sharp, sprite.canvas.height / sharp);
       ctx.restore();
     }
-    ctx.fillStyle = 'rgba(40,5,45,.28)';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, 34 * p.scale, 7 * p.scale, 0, 0, TAU); ctx.fill();
+    soft_spot(ctx, p.x + 6 * p.scale, p.y, 52 * p.scale, 11 * p.scale, '#1c0424', 0.6);
     ctx.save();
-    ctx.translate(p.x, p.y); ctx.scale(p.scale * (m.flip || 1), p.scale);
-    draw_model(ctx, m.look, m.pose);
+    ctx.translate(p.x, p.y); ctx.scale(flip, 1);
+    ctx.drawImage(sprite.canvas, -box.w / 2, -box.up, sprite.canvas.width / sharp, sprite.canvas.height / sharp);
     ctx.restore();
   });
 
@@ -451,6 +472,31 @@ function draw_scene(ctx, w, h, design, o) {
   if (o.confetti) draw_effect(ctx, view, 'confetti', time * 2);
   const house = o.house === undefined ? 1 : o.house;
   if (house < 1) { ctx.fillStyle = 'rgba(24,4,30,' + (1 - house) * 0.92 + ')'; ctx.fillRect(0, 0, w, h); }
+}
+
+const soft_canvases = {};
+
+/** @private A small working canvas, kept between frames. */
+function soft_canvas(name, w, h) {
+  if (!soft_canvases[name]) soft_canvases[name] = document.createElement('canvas');
+  const canvas = soft_canvases[name];
+  if (canvas.width !== Math.ceil(w) || canvas.height !== Math.ceil(h)) { canvas.width = Math.ceil(w); canvas.height = Math.ceil(h); }
+  return canvas.getContext('2d');
+}
+
+/** @private Light falling on the runway, and the darker edges a camera sees. */
+function draw_light_pool(ctx, view, design) {
+  const color = LIGHTS[design.light].colors[0];
+  ctx.save();
+  trace(ctx, view, runway_outline(design.shape)); ctx.clip();
+  ctx.globalCompositeOperation = 'soft-light';
+  const pool = ctx.createRadialGradient(view.w / 2, view.h * 0.84, 0, view.w / 2, view.h * 0.84, view.h * 0.5);
+  pool.addColorStop(0, color); pool.addColorStop(1, '#2b0f33');
+  ctx.fillStyle = pool; ctx.fillRect(0, 0, view.w, view.h);
+  ctx.restore();
+  const edge = ctx.createRadialGradient(view.w / 2, view.h * 0.5, Math.min(view.w, view.h) * 0.42, view.w / 2, view.h * 0.5, Math.max(view.w, view.h) * 0.72);
+  edge.addColorStop(0, 'rgba(20,4,26,0)'); edge.addColorStop(1, 'rgba(20,4,26,.6)');
+  ctx.fillStyle = edge; ctx.fillRect(0, 0, view.w, view.h);
 }
 
 /** @private The dark floor of the hall. */

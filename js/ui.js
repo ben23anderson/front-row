@@ -170,9 +170,23 @@ function draw_home() {
 
 /* ---------- Studio ---------- */
 
+// Drops on slower devices so the show stays smooth.
+let sharpness = 2;
+let frame_time = 16;
+let frame_last = 0;
+
+/** @private Lower the resolution a step when frames take too long. */
+function keep_smooth(now) {
+  const gap = now - frame_last;
+  frame_last = now;
+  if (gap > 400) return;
+  frame_time = lerp(frame_time, gap, 0.05);
+  if (frame_time > 38 && sharpness > 1) { sharpness -= 0.25; frame_time = 20; }
+}
+
 /** Fill a canvas at the screen's real resolution. Returns its context in CSS pixels. */
 function fit_canvas(canvas) {
-  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const ratio = Math.min(sharpness, window.devicePixelRatio || 1);
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
@@ -405,25 +419,33 @@ let preview_from = performance.now();
 
 /** @private The dressing room wall and its mirror. */
 function draw_dressing_room(ctx, w, h, time) {
-  ctx.fillStyle = '#f7a8cb';
+  const wall = ctx.createLinearGradient(0, 0, 0, h);
+  wall.addColorStop(0, '#d98bb0'); wall.addColorStop(0.86, '#f2b6d0'); wall.addColorStop(0.861, '#6a2a5c'); wall.addColorStop(1, '#4a1a44');
+  ctx.fillStyle = wall;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#f496bf';
-  for (let x = (w / 2) % 36 - 36; x < w; x += 36) ctx.fillRect(x, 0, 18, h);
-  ctx.fillStyle = '#7b2a68';
-  ctx.fillRect(0, h * 0.86, w, h);
   const mw = Math.min(w * 0.82, h * 0.74);
+  const x = w / 2 - mw / 2;
   const top = h * 0.04;
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.roundRect(w / 2 - mw / 2, top, mw, h * 0.87, [mw * 0.3, mw * 0.3, 10, 10]); ctx.fill();
-  const g = ctx.createLinearGradient(w / 2 - mw / 2, 0, w / 2 + mw / 2, h);
-  g.addColorStop(0, '#fff2f8'); g.addColorStop(0.5, '#ffe0ee'); g.addColorStop(1, '#efd6fb');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.roundRect(w / 2 - mw / 2 + 14, top + 14, mw - 28, h * 0.87 - 14, [mw * 0.27, mw * 0.27, 0, 0]); ctx.fill();
+  soft_spot(ctx, w / 2, h * 0.5, mw * 0.95, h * 0.7, '#fff0d6', 0.6);
+  const frame = ctx.createLinearGradient(x, 0, x + mw, 0);
+  frame.addColorStop(0, '#fff8f0'); frame.addColorStop(0.5, '#ffffff'); frame.addColorStop(1, '#e2cbd6');
+  ctx.fillStyle = frame;
+  ctx.beginPath(); ctx.roundRect(x, top, mw, h * 0.87, [mw * 0.3, mw * 0.3, 10, 10]); ctx.fill();
+  // The mirror reflects a softly lit room
+  const glass = ctx.createLinearGradient(x, 0, x + mw, h);
+  glass.addColorStop(0, '#f7e6ec'); glass.addColorStop(0.45, '#e9cfdb'); glass.addColorStop(1, '#c9a7c4');
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x + 14, top + 14, mw - 28, h * 0.87 - 14, [mw * 0.27, mw * 0.27, 0, 0]); ctx.clip();
+  ctx.fillStyle = glass; ctx.fillRect(0, 0, w, h);
+  soft_spot(ctx, w / 2, h * 0.36, mw * 0.5, h * 0.42, '#ffffff', 0.55);
+  soft_spot(ctx, w / 2, h * 0.93, mw * 0.6, h * 0.16, '#8a5a86', 0.5);
+  ctx.restore();
   for (let i = 0; i < 7; i++) {
     [-1, 1].forEach(function (s) {
+      const bx = w / 2 + s * (mw / 2 - 7);
       const y = top + h * (0.2 + i * 0.1);
-      ctx.fillStyle = 'rgba(255,226,138,.35)'; ctx.beginPath(); ctx.arc(w / 2 + s * (mw / 2 - 7), y, 10 + Math.sin(time * 2 + i) * 1.5, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffe28a'; ctx.beginPath(); ctx.arc(w / 2 + s * (mw / 2 - 7), y, 5, 0, TAU); ctx.fill();
+      soft_spot(ctx, bx, y, 24 + Math.sin(time * 2 + i), 24, '#ffdf9a', 0.55);
+      soft_spot(ctx, bx, y, 7, 7, '#fffdf2', 1);
     });
   }
 }
@@ -454,7 +476,7 @@ function draw_preview(ctx, w, h, now) {
   }
   const scale = h * 0.86 / 505;
   const place = function (look, x, pose, flip) {
-    ctx.fillStyle = 'rgba(80,10,70,.2)'; ctx.beginPath(); ctx.ellipse(x, h * 0.935, 40 * scale, 7 * scale, 0, 0, TAU); ctx.fill();
+    soft_spot(ctx, x + 6 * scale, h * 0.935, 54 * scale, 11 * scale, '#2a0830', 0.6);
     ctx.save(); ctx.translate(x, h * 0.935); ctx.scale(scale * flip, scale); draw_model(ctx, look, pose); ctx.restore();
   };
   if (step === 'models') {
@@ -524,6 +546,7 @@ function run_show(ctx, w, h, now) {
 /* ---------- The loop ---------- */
 
 function frame(now) {
+  keep_smooth(now);
   if (screen === 'home') {
     const canvas = $('home_canvas');
     if (!demo) { demo = { design: random_show(), from: now }; demo.plan = plan_show(demo.design); }
