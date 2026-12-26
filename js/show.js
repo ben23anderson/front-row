@@ -14,7 +14,7 @@ function side_by_side(n) {
   if (n === 2) return [[-0.46, 1.3], [0.46, 1.3]];
   if (n === 3) return [[-0.8, 1.6], [0, 1.32], [0.8, 1.6]];
   if (n === 4) return [[-1.05, 1.95], [-0.38, 1.5], [0.38, 1.5], [1.05, 1.95]];
-  return [[-1.15, 2.1], [-0.68, 1.75], [0, 1.4], [0.68, 1.75], [1.15, 2.1]];
+  return [[-1.4, 2.05], [-0.74, 1.75], [0, 1.4], [0.74, 1.75], [1.4, 2.05]];
 }
 
 /** Plan when each model walks, when the camera moves in on her, and when the finale starts. */
