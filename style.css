@@ -66,9 +66,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--plum); outline-
 .workbench { display: grid; grid-template: auto minmax(0, 1fr) auto / 100%; min-height: 0; background: var(--blush); }
 
 /* The steps hang from a clothes rail */
-.rail { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 0 6px; background: var(--pink); }
+.rail { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 6px; background: var(--pink); }
 .rail::before { content: ''; position: absolute; inset: 6px 0 auto; height: 4px; background: linear-gradient(#f4f1f7, #a99bb5); }
-.rail button { position: relative; margin-top: 14px; padding: 13px 2px 9px; background: #fff; font-weight: 600; font-size: .82rem; border-radius: 9px 9px 0 0; }
+.rail button { position: relative; margin-top: 14px; padding: 13px 2px 9px; background: #fff; font-weight: 600; font-size: .88rem; border-radius: 9px 9px 0 0; }
 .rail button::before { content: ''; position: absolute; left: 50%; top: -11px; width: 10px; height: 16px; margin-left: -5px; border: 2px solid #8d7d9a; border-bottom: 0; border-radius: 8px 8px 0 0; }
 .rail [aria-current] { background: var(--fuchsia); color: #fff; }
 
@@ -94,9 +94,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--plum); outline-
 
 .tiles { display: flex; align-items: flex-start; gap: 9px; overflow-x: auto; margin: 0 -14px; padding: 4px 14px 8px; }
 .tiles button { flex: none; width: 88px; padding: 0; font-size: .82rem; font-weight: 600; line-height: 1.2; }
-.tiles canvas, .nothing { width: 88px; height: 92px; background: #fff; border-radius: 6px; margin-bottom: 5px; display: block; }
-.nothing { background: linear-gradient(to top right, #fff 49%, #f0b7d3 49.5% 50.5%, #fff 51%); }
-.tiles [aria-pressed="true"] canvas, .tiles [aria-pressed="true"] .nothing { box-shadow: 0 0 0 3.5px var(--fuchsia); }
+.tiles canvas { width: 88px; height: 92px; background: #fff; border-radius: 6px; margin-bottom: 5px; display: block; }
+.tiles canvas[data-thumb="dress"] { height: 150px; }
+.tiles [aria-pressed="true"] canvas { box-shadow: 0 0 0 3.5px var(--fuchsia); }
 
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px 10px; }
 .cast button { position: relative; padding: 0; text-align: center; display: grid; align-content: start; }

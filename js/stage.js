@@ -7,7 +7,7 @@
 function stage_view(w, h) {
   const horizon = h * 0.33;
   const front = h * 0.93;
-  return { w: w, h: h, horizon: horizon, front: front, half: Math.min(w * 0.36, h * 0.34), figure: h * 0.66 / 460, back_y: horizon + (front - horizon) / 3.3 };
+  return { w: w, h: h, horizon: horizon, front: front, half: Math.min(w * 0.42, h * 0.36), figure: h * 0.66 / 460, back_y: horizon + (front - horizon) / 3.3 };
 }
 
 /** Turn a runway position into a screen point and scale. */
@@ -409,9 +409,29 @@ function draw_effect(ctx, view, key, time) {
   }
 }
 
+/** @private One model on the runway, with a reflection and a shadow. */
+function draw_walker(ctx, view, design, m) {
+  const picture = look_frame(m.look, m.n);
+  if (!picture) return;
+  const p = project(view, m.x, m.d);
+  const tall = view.h * 0.86 / m.d;
+  const wide = tall * CELL.w / CELL.h;
+  const gloss = FLOORS[design.floor].gloss;
+  if (gloss) {
+    ctx.save();
+    trace(ctx, view, runway_outline(design.shape)); ctx.clip();
+    ctx.globalAlpha = gloss;
+    ctx.translate(p.x, p.y); ctx.scale(1, -0.7);
+    ctx.drawImage(picture, -wide / 2, -tall * FEET, wide, tall);
+    ctx.restore();
+  }
+  soft_spot(ctx, p.x + tall * 0.01, p.y - tall * 0.004, tall * 0.13, tall * 0.022, '#14021a', 0.7);
+  ctx.drawImage(picture, p.x - wide / 2, p.y - tall * FEET, wide, tall);
+}
+
 /**
  * Draw the whole scene.
- * o.models: [{ look, pose, x, d, flip }] already posed. o.cheer: 0 to 1. o.house: how lit the hall is, 0 to 1.
+ * o.models: [{ look, n, x, d }], where n is the frame of the walk. o.cheer: 0 to 1. o.house: how lit the hall is, 0 to 1.
  */
 function draw_scene(ctx, w, h, design, o) {
   const view = stage_view(w, h);
@@ -441,32 +461,7 @@ function draw_scene(ctx, w, h, design, o) {
   draw_light_pool(ctx, view, design);
 
   const models = (o.models || []).slice().sort(function (a, b) { return b.d - a.d; });
-  const gloss = FLOORS[design.floor].gloss;
-  models.forEach(function (m) {
-    const p = project(view, m.x, m.d);
-    // Draw the model once, then use that picture for both the model and the reflection.
-    const sharp = Math.abs(ctx.getTransform().d);
-    const box = { w: 300 * p.scale, h: 540 * p.scale, up: 515 * p.scale };
-    const sprite = soft_canvas('model', box.w * sharp, box.h * sharp);
-    sprite.setTransform(1, 0, 0, 1, 0, 0);
-    sprite.clearRect(0, 0, sprite.canvas.width, sprite.canvas.height);
-    sprite.setTransform(sharp * p.scale, 0, 0, sharp * p.scale, box.w * sharp / 2, box.up * sharp);
-    draw_model(sprite, m.look, m.pose);
-    const flip = m.flip || 1;
-    if (gloss) {
-      ctx.save();
-      trace(ctx, view, runway_outline(design.shape)); ctx.clip();
-      ctx.globalAlpha = gloss;
-      ctx.translate(p.x, p.y); ctx.scale(flip, -0.6);
-      ctx.drawImage(sprite.canvas, -box.w / 2, -box.up, sprite.canvas.width / sharp, sprite.canvas.height / sharp);
-      ctx.restore();
-    }
-    soft_spot(ctx, p.x + 6 * p.scale, p.y, 52 * p.scale, 11 * p.scale, '#1c0424', 0.6);
-    ctx.save();
-    ctx.translate(p.x, p.y); ctx.scale(flip, 1);
-    ctx.drawImage(sprite.canvas, -box.w / 2, -box.up, sprite.canvas.width / sharp, sprite.canvas.height / sharp);
-    ctx.restore();
-  });
+  models.forEach(function (m) { draw_walker(ctx, view, design, m); });
 
   draw_effect(ctx, view, design.effect, time);
   if (o.confetti) draw_effect(ctx, view, 'confetti', time * 2);

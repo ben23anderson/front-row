@@ -3,17 +3,18 @@
  * One loop draws whichever canvas is on screen. The panel is rebuilt from `design` after every tap.
  */
 
-const SAVE_KEY = 'front_row_save';
-const STEPS = { models: 'Models', clothes: 'Clothes', beauty: 'Beauty', runway: 'Runway', music: 'Music', walk: 'Walk' };
+const SAVE_KEY = 'front_row_save_2';
+const STEPS = { models: 'Models', clothes: 'Clothes', makeup: 'Makeup', runway: 'Runway', music: 'Music' };
+
+// Left and top of each face in the close-up pictures
+const FACES = { imani: [255, 105], mei: [255, 105], freya: [255, 105] };
 const $ = function (id) { return document.getElementById(id); };
 
-let save = { stars: {}, shows: [], draft: null };
+let save = { stars: {}, draft: null };
 let design = null;
 let theme = null;
 let screen = 'home';
 let step = 'models';
-let slot = 'dress';
-let beauty_tab = 'hair';
 let current = 0;
 let show = null;
 let demo = null;
@@ -22,9 +23,9 @@ let muted = false;
 /* ---------- Saving ---------- */
 
 function load_save() {
-  try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY))); } catch (e) { /* Private windows: play without saving. */ }
-  // Looks saved by an earlier version get anything that was added since.
-  if (save.draft) save.draft.looks = save.draft.looks.map(function (look) { return Object.assign(new_look(look.model), look); });
+  try {
+    save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY)));
+  } catch (e) { /* Private windows: play without saving. */ }
 }
 
 function write_save() {
@@ -38,61 +39,37 @@ function find_theme(id) { return THEMES.find(function (t) { return t.id === id; 
 
 function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
-function piece(item, color, color_2, fabric) { return { item: item, color: color, color_2: color_2, fabric: fabric || 'solid' }; }
-
 /** A finished makeup look, ready to change part by part. */
 function new_makeup(key) {
   const m = MAKEUP[key];
-  return { look: key, lips: m.lips, shadow: m.shadow, liner: m.liner, blush: m.blush, extra: m.extra };
+  return { look: key, lips: m.lips, shadow: m.shadow, blush: m.blush };
 }
 
-/** A model in the simple black they arrive in. */
+/** A model in the simple black dress she arrives in. */
 function new_look(id) {
-  const model = MODELS[id];
-  const suit = model.strong;
-  return {
-    model: id, hair: model.hair, hair_color: model.hair_color, hair_tips: 'none', makeup: new_makeup('fresh'), walk: 'classic', pose: 'hip',
-    dress: piece(suit ? 'none' : 'slip', 'black', 'white', 'satin'), top: piece(suit ? 'shirt' : 'none', 'white', 'fuchsia'), bottom: piece(suit ? 'skinny' : 'none', 'black', 'white'),
-    outer: piece('none', 'black', 'white'), shoes: piece(suit ? 'ankle' : 'pumps', 'black', 'fuchsia'), hat: piece('none', 'fuchsia', 'white'),
-    neck: piece('none', 'gold', 'white'), glasses: piece('none', 'black', 'white'), bag: piece('none', 'fuchsia', 'gold')
-  };
+  const dress = { imani: 'swing', mei: 'slip', freya: 'gown' }[id];
+  return { model: id, dress: { item: dress, color: 'black', color_2: 'white', fabric: 'crepe' }, makeup: new_makeup('fresh') };
+}
+
+/** @private Something from a list, usually one that suits the theme. */
+function pick_for(list, for_theme) {
+  const keys = Object.keys(list);
+  const good = keys.filter(function (k) { return fits(list[k].tags, for_theme); });
+  return pick(good.length && Math.random() < 0.5 ? good : keys);
 }
 
 /** Dress someone at random, leaning toward the theme. */
-function surprise(look, for_theme) {
-  const suits = function (list) {
-    const keys = Object.keys(list).filter(function (k) { return k !== 'none'; });
-    const good = keys.filter(function (k) { return fits(list[k].tags, for_theme); });
-    return pick(good.length && Math.random() < 0.75 ? good : keys);
-  };
+function surprise_dress(look, for_theme) {
   const colors = for_theme.colors.length ? for_theme.colors : Object.keys(COLORS);
-  const odds = { outer: 0.4, hat: 0.4, neck: 0.4, glasses: 0.25, bag: 0.3 };
-  Object.keys(SLOTS).forEach(function (key) {
-    const color = pick(colors);
-    const others = colors.filter(function (c) { return c !== color; });
-    const wear = odds[key] === undefined || Math.random() < odds[key];
-    look[key] = piece(wear ? suits(SLOTS[key].items) : 'none', color, pick(others), Math.random() < 0.55 ? suits(FABRICS) : 'solid');
-  });
-  if (Math.random() < 0.5) look.dress.item = 'none';
-  look.hair = suits(HAIR);
-  look.makeup = new_makeup(suits(MAKEUP));
-  look.walk = suits(WALKS);
-  look.pose = pick(Object.keys(POSES));
+  const color = pick(Math.random() < 0.7 ? colors : Object.keys(COLORS));
+  look.dress = { item: pick_for(DRESSES, for_theme), color: color, color_2: pick(colors.filter(function (c) { return c !== color; })), fabric: pick_for(FABRICS, for_theme) };
 }
 
-/** New hair and makeup only, leaving the clothes alone. */
-function surprise_beauty(look) {
-  const other = new_look(look.model);
-  surprise(other, theme);
-  look.hair = other.hair;
-  look.makeup = other.makeup;
-  look.hair_color = pick(Object.keys(HAIR_COLORS));
-  look.hair_tips = Math.random() < 0.3 ? pick(Object.keys(HAIR_COLORS)) : 'none';
-}
+function surprise_makeup(look, for_theme) { look.makeup = new_makeup(pick_for(MAKEUP, for_theme)); }
 
 function new_design(for_theme) {
   return {
-    theme_id: for_theme.id, looks: ['imani', 'sofia', 'mei'].map(new_look),
+    theme_id: for_theme.id, looks: ['imani', 'mei', 'freya'].map(new_look),
     backdrop: 'curtain', floor: 'white', shape: 'straight', light: 'white', effect: 'none',
     music: { track: 'pop', tempo: 'normal', layers: { beat: true, bass: true, keys: true, tune: true } }, formation: 'solo'
   };
@@ -102,15 +79,15 @@ function new_design(for_theme) {
 function random_show() {
   const for_theme = pick(THEMES);
   const d = new_design(for_theme);
-  const names = Object.keys(MODELS).sort(function () { return Math.random() - 0.5; }).slice(0, 5);
-  d.looks = names.map(function (id) { const look = new_look(id); surprise(look, for_theme); return look; });
+  d.looks.sort(function () { return Math.random() - 0.5; });
+  d.looks.forEach(function (look) { surprise_dress(look, for_theme); surprise_makeup(look, for_theme); });
   ['backdrop', 'floor', 'effect'].forEach(function (key) {
     const list = { backdrop: BACKDROPS, floor: FLOORS, effect: EFFECTS }[key];
     d[key] = pick(Object.keys(list).filter(function (k) { return fits(list[k].tags, for_theme); }));
   });
   d.shape = pick(Object.keys(SHAPES));
   d.light = pick(Object.keys(LIGHTS));
-  d.formation = 'passing';
+  d.formation = 'line';
   return d;
 }
 
@@ -215,50 +192,35 @@ function chips(act, chosen, list) {
 
 /** @private A row of picture buttons. Their canvases are filled in by draw_thumbs. */
 function tiles(act, chosen, list, kind) {
-  return '<div class="tiles" data-keep="' + act + (kind === 'item' ? slot : '') + '">' + Object.keys(list).map(function (key) {
-    const picture = key === 'none' ? '<span class="nothing"></span>' : '<canvas data-thumb="' + kind + '" data-key="' + key + '"></canvas>';
+  return '<div class="tiles" data-keep="' + act + '">' + Object.keys(list).map(function (key) {
+    const picture = '<canvas data-thumb="' + kind + '" data-key="' + key + '"></canvas>';
     return '<button data-act="' + act + '" data-value="' + key + '" aria-pressed="' + (key === chosen) + '">' + picture + '<span>' + (list[key].name || list[key]) + '</span></button>';
   }).join('') + '</div>';
 }
 
 const panels = {
   models: function () {
-    return '<h2>Choose your models</h2><p>Pick three to five. They walk in the order you tap them.</p><div class="cast">' +
+    return '<h2>Choose your models</h2><p>They walk in the order you tap them.</p><div class="cast">' +
       Object.keys(MODELS).map(function (id) {
         const place = design.looks.findIndex(function (l) { return l.model === id; });
         return '<button data-act="cast" data-value="' + id + '" aria-pressed="' + (place >= 0) + '"><canvas data-thumb="model" data-key="' + id + '"></canvas>' +
           (place >= 0 ? '<b>' + (place + 1) + '</b>' : '') + '<span>' + MODELS[id].name + '</span><small>' + MODELS[id].note + '</small></button>';
+      }).join('') + '</div><h3>How they come out</h3><div class="tracks">' + Object.keys(FORMATIONS).map(function (key) {
+        return '<button data-act="formation" data-value="' + key + '" aria-pressed="' + (design.formation === key) + '"><span><strong>' + FORMATIONS[key].name + '</strong><small>' + FORMATIONS[key].note + '</small></span></button>';
       }).join('') + '</div>';
   },
 
   clothes: function () {
-    const look = design.looks[current];
-    let html = '<div class="chips slots" data-keep="slots">' + Object.keys(SLOTS).map(function (key) {
-      return '<button data-act="slot" data-value="' + key + '" aria-pressed="' + (key === slot) + '">' + SLOTS[key].name + '</button>';
-    }).join('') + '</div>';
-    const p = look[slot];
-    html += tiles('item', p.item, SLOTS[slot].items, 'item');
-    if (slot === 'dress' && p.item === 'none') html += '<p>Wearing a top and bottom. Pick a dress to swap them out.</p>';
-    if (p.item === 'none') return html;
-    html += '<h3>Color</h3>' + swatches('color', p.color, COLORS);
-    if (slot !== 'glasses' && !(slot === 'neck' && p.item !== 'scarf')) html += '<h3>Fabric</h3>' + chips('fabric', p.fabric, FABRICS);
-    if (FABRICS[p.fabric].two || slot === 'dress' || slot === 'hat' || slot === 'bag') html += '<h3>Second color</h3>' + swatches('color_2', p.color_2, COLORS);
-    return html;
+    const d = design.looks[current].dress;
+    return tiles('item', d.item, DRESSES, 'dress') + '<h3>Color</h3>' + swatches('color', d.color, COLORS) +
+      '<h3>Fabric</h3>' + chips('fabric', d.fabric, FABRICS) +
+      (FABRICS[d.fabric].two ? '<h3>' + FABRICS[d.fabric].name + ' color</h3>' + swatches('color_2', d.color_2, COLORS) : '');
   },
 
-  beauty: function () {
-    const look = design.looks[current];
-    const m = look.makeup;
-    const html = '<div class="chips slots">' + ['hair', 'makeup'].map(function (key) {
-      return '<button data-act="beauty_tab" data-value="' + key + '" aria-pressed="' + (key === beauty_tab) + '">' + (key === 'hair' ? 'Hair' : 'Makeup') + '</button>';
-    }).join('') + '</div>';
-    if (beauty_tab === 'hair') {
-      return html + tiles('hair', look.hair, HAIR, 'hair') + '<h3>Hair color</h3>' + swatches('hair_color', look.hair_color, HAIR_COLORS) +
-        '<h3>Dip-dyed ends</h3>' + swatches('hair_tips', look.hair_tips, Object.assign({ none: null }, HAIR_COLORS));
-    }
-    return html + tiles('makeup', m.look, MAKEUP, 'makeup') + '<h3>Lips</h3>' + swatches('lips', m.lips, LIPS) +
-      '<h3>Eyeshadow</h3>' + swatches('shadow', m.shadow, SHADOWS) + '<h3>Eyeliner</h3>' + chips('liner', m.liner, LINERS) +
-      '<h3>Blush</h3>' + swatches('blush', m.blush, BLUSH) + '<h3>Finishing touch</h3>' + chips('extra', m.extra, FACE_EXTRAS);
+  makeup: function () {
+    const m = design.looks[current].makeup;
+    return tiles('makeup', m.look, MAKEUP, 'makeup') + '<h3>Lips</h3>' + swatches('lips', m.lips, LIPS) +
+      '<h3>Eyeshadow</h3>' + swatches('shadow', m.shadow, SHADOWS) + '<h3>Blush</h3>' + swatches('blush', m.blush, BLUSH);
   },
 
   runway: function () {
@@ -278,52 +240,30 @@ const panels = {
     }).join('') + '</div><h3>Speed</h3>' + chips('tempo', m.tempo, TEMPOS) + '<h3>The band</h3><div class="chips">' +
       Object.keys(LAYERS).map(function (key) { return '<button data-act="layer" data-value="' + key + '" aria-pressed="' + m.layers[key] + '">' + LAYERS[key] + '</button>'; }).join('') +
       '</div><p>No sound on your phone? Check that it is not on silent.</p>';
-  },
-
-  walk: function () {
-    const look = design.looks[current];
-    return '<h3>' + MODELS[look.model].name + "'s walk</h3>" + chips('walk', look.walk, WALKS) +
-      '<h3>Pose at the end</h3>' + chips('pose', look.pose, POSES) +
-      '<button class="plain" data-act="walk_all">Give everyone this walk and pose</button>' +
-      '<h3>How they come out</h3><div class="tracks">' + Object.keys(FORMATIONS).map(function (key) {
-        return '<button data-act="formation" data-value="' + key + '" aria-pressed="' + (design.formation === key) + '"><span><strong>' + FORMATIONS[key].name + '</strong><small>' + FORMATIONS[key].note + '</small></span></button>';
-      }).join('') + '</div>';
   }
 };
 
-/** @private Draw part of a dressed model into a small canvas. */
-function draw_part(canvas, look, y0, y1, x) {
+/** @private Fill a small canvas with part of a picture, keeping its shape. */
+function draw_part(canvas, picture, x, y, w, h, whole) {
   const ctx = fit_canvas(canvas);
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  ctx.clearRect(0, 0, w, h);
-  const tall = MODELS[look.model].body.tall;
-  y0 *= tall;
-  y1 *= tall;
-  const scale = h / (y1 - y0);
-  ctx.translate(w / 2 - (x || 0) * scale, -y0 * scale);
-  ctx.scale(scale, scale);
-  const pose = make_pose(MODELS[look.model].body, { time: 1 });
-  draw_model(ctx, look, pose);
+  const cw = canvas.clientWidth;
+  const ch = canvas.clientHeight;
+  ctx.clearRect(0, 0, cw, ch);
+  if (!picture) return;
+  const scale = whole ? Math.min(cw / w, ch / h) : Math.max(cw / w, ch / h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(picture, x, y, w, h, (cw - w * scale) / 2, (ch - h * scale) / 2, w * scale, h * scale);
 }
 
 /** @private Fill in every picture button. */
 function draw_thumbs() {
-  const crops = { dress: [-400, 8], top: [-398, -272], bottom: [-330, 8], outer: [-400, -90], shoes: [-125, 6], hat: [-490, -384], neck: [-408, -296], glasses: [-464, -388], bag: [-296, -196, -30] };
   document.querySelectorAll('#panel canvas').forEach(function (canvas) {
     const key = canvas.dataset.key;
     const kind = canvas.dataset.thumb;
     const look = design.looks[current];
-    if (kind === 'model') draw_part(canvas, design.looks.find(function (l) { return l.model === key; }) || new_look(key), -486, -352);
-    if (kind === 'hair') draw_part(canvas, Object.assign(new_look(look.model), { hair: key, hair_color: look.hair_color, hair_tips: look.hair_tips, makeup: look.makeup }), -488, -330);
-    if (kind === 'makeup') draw_part(canvas, Object.assign(new_look(look.model), { hair: look.hair, hair_color: look.hair_color, hair_tips: look.hair_tips, makeup: new_makeup(key) }), -458, -394);
-    if (kind === 'item') {
-      const bare = Object.assign(new_look(look.model), { hair: look.hair, hair_color: look.hair_color, hair_tips: look.hair_tips, makeup: look.makeup });
-      bare.dress.item = bare.top.item = bare.bottom.item = 'none';
-      bare.shoes = piece('pumps', 'cream', 'white');
-      bare[slot] = Object.assign({}, look[slot], { item: key });
-      draw_part(canvas, bare, crops[slot][0], crops[slot][1], crops[slot][2]);
-    }
+    if (kind === 'model') draw_part(canvas, look_close(design.looks.find(function (l) { return l.model === key; }) || new_look(key)), 130, 20, 460, 460);
+    if (kind === 'dress') draw_part(canvas, look_thumb(Object.assign({}, look, { dress: Object.assign({}, look.dress, { item: key }) })), 0, 40, THUMB.w, THUMB.h - 40, true);
+    if (kind === 'makeup') draw_face(canvas, look, new_makeup(key));
     if (kind === 'backdrop') { const ctx = fit_canvas(canvas); draw_backdrop(ctx, key, canvas.clientWidth, canvas.clientHeight, 2, 0); }
     if (kind === 'floor') {
       const ctx = fit_canvas(canvas);
@@ -336,6 +276,14 @@ function draw_thumbs() {
   });
 }
 
+/** @private A face in a makeup look, for its picture button. */
+function draw_face(canvas, look, makeup) {
+  const image = get_picture(art_name(look) + '_close');
+  const map = get_picture(art_name(look) + '_close_map');
+  const box = FACES[look.model];
+  draw_part(canvas, image && map ? dye(image, map, box[0], box[1], 210, 220, Object.assign({}, look, { makeup: makeup })) : null, 0, 0, 210, 220);
+}
+
 function draw_studio() {
   $('studio_theme').textContent = theme.name;
   const kept = {};
@@ -345,18 +293,18 @@ function draw_studio() {
   $('steps').innerHTML = Object.keys(STEPS).map(function (key) {
     return '<button data-act="step" data-value="' + key + '" ' + (key === step ? 'aria-current="step"' : '') + '>' + STEPS[key] + '</button>';
   }).join('');
-  const personal = step === 'clothes' || step === 'beauty' || step === 'walk';
+  const personal = step === 'clothes' || step === 'makeup';
   $('lineup').hidden = !personal;
   $('lineup').innerHTML = design.looks.map(function (look, i) {
     return '<button data-act="look" data-value="' + i + '" aria-pressed="' + (i === current) + '">' + MODELS[look.model].name + '</button>';
   }).join('');
-  $('surprise').hidden = step !== 'clothes' && step !== 'beauty';
+  $('surprise').hidden = !personal;
   const keys = Object.keys(STEPS);
   const next = keys[keys.indexOf(step) + 1];
   $('next').textContent = next ? 'Next: ' + STEPS[next] : 'Start the show';
   $('next').classList.toggle('ready', !next);
-  $('next').disabled = design.looks.length < 3;
-  if (design.looks.length < 3) $('next').textContent = 'Pick ' + (3 - design.looks.length) + ' more';
+  $('next').disabled = !design.looks.length;
+  if (!design.looks.length) $('next').textContent = 'Pick a model';
   draw_thumbs();
 }
 
@@ -368,36 +316,22 @@ function set_step(name) {
 }
 
 const actions = {
-  step: function (value) { if (design.looks.length >= 3) set_step(value); },
+  step: function (value) { if (design.looks.length) set_step(value); },
   look: function (value) { current = Number(value); },
-  slot: function (value) { slot = value; },
   cast: function (id) {
     const place = design.looks.findIndex(function (l) { return l.model === id; });
     if (place >= 0) design.looks.splice(place, 1);
-    else if (design.looks.length < 5) design.looks.push(new_look(id));
+    else design.looks.push(new_look(id));
     current = 0;
   },
-  item: function (value) {
-    const look = design.looks[current];
-    look[slot].item = value;
-    if ((slot === 'top' || slot === 'bottom') && value !== 'none') look.dress.item = 'none';
-  },
-  color: function (value) { design.looks[current][slot].color = value; },
-  color_2: function (value) { design.looks[current][slot].color_2 = value; },
-  fabric: function (value) { design.looks[current][slot].fabric = value; },
-  hair: function (value) { design.looks[current].hair = value; },
-  hair_color: function (value) { design.looks[current].hair_color = value; },
-  hair_tips: function (value) { design.looks[current].hair_tips = value; },
-  beauty_tab: function (value) { beauty_tab = value; },
+  item: function (value) { design.looks[current].dress.item = value; },
+  color: function (value) { design.looks[current].dress.color = value; },
+  color_2: function (value) { design.looks[current].dress.color_2 = value; },
+  fabric: function (value) { design.looks[current].dress.fabric = value; },
   makeup: function (value) { design.looks[current].makeup = new_makeup(value); },
   lips: function (value) { design.looks[current].makeup.lips = value; },
   shadow: function (value) { design.looks[current].makeup.shadow = value; },
-  liner: function (value) { design.looks[current].makeup.liner = value; },
   blush: function (value) { design.looks[current].makeup.blush = value; },
-  extra: function (value) { design.looks[current].makeup.extra = value; },
-  walk: function (value) { design.looks[current].walk = value; preview_from = performance.now(); },
-  pose: function (value) { design.looks[current].pose = value; preview_from = performance.now() - 8 * 60000 / music_bpm(design.music); },
-  walk_all: function () { const from = design.looks[current]; design.looks.forEach(function (l) { l.walk = from.walk; l.pose = from.pose; }); },
   formation: function (value) { design.formation = value; },
   backdrop: function (value) { design.backdrop = value; },
   floor: function (value) { design.floor = value; },
@@ -450,45 +384,45 @@ function draw_dressing_room(ctx, w, h, time) {
   }
 }
 
+/** @private Tell the player why there is nobody in the mirror yet. */
+function draw_wait(ctx, w, h) {
+  ctx.fillStyle = '#3b0f3f';
+  ctx.textAlign = 'center';
+  ctx.font = '600 16px Figtree, sans-serif';
+  ctx.fillText(pictures_failed ? 'The pictures did not load. Trying again.' : 'Getting dressed', w / 2, h / 2);
+}
+
 function draw_preview(ctx, w, h, now) {
   const time = now / 1000;
   const beat = (now - preview_from) / 60000 * music_bpm(design.music);
   const looks = design.looks;
+  const n = walk_frame(beat);
+  ctx.imageSmoothingQuality = 'high';
 
   if (step === 'runway' || step === 'music') {
-    const look = looks[Math.floor(beat / 24) % looks.length];
-    const k = (beat % 24) / 16;
-    const model = k < 1 ? walking(look, beat, 0, lerp(3, 1.15, k), false, time) : posing(look, beat % 24 - 16, 24 - beat % 24, 0, 1.15, time);
-    draw_scene(ctx, w, h, design, { models: [model], time: time, beat: beat, cheer: 0.1 });
+    const look = looks[Math.floor(beat / WALK_BEATS) % looks.length];
+    draw_scene(ctx, w, h, design, { models: [{ look: look, n: n, x: 0, d: lerp(3, 1.1, beat % WALK_BEATS / WALK_BEATS) }], time: time, beat: beat, cheer: 0.1 });
     return;
   }
   draw_dressing_room(ctx, w, h, time);
-  if (step === 'beauty') {
-    // Close up at the mirror, with hats and glasses off so nothing hides the work.
-    const look = Object.assign({}, looks[current], { hat: piece('none'), glasses: piece('none') });
-    const body = MODELS[look.model].body;
-    const close = h / 128;
-    ctx.save();
-    ctx.translate(w / 2, h * 0.5 + 420 * body.tall * close); ctx.scale(close, close);
-    draw_model(ctx, look, make_pose(body, { time: time }));
-    ctx.restore();
+  if (step === 'makeup') {
+    const picture = look_close(looks[current]);
+    if (!picture) { draw_wait(ctx, w, h); return; }
+    const scale = Math.max(h / 520, w / CLOSE.w);
+    ctx.drawImage(picture, w / 2 - CLOSE.w / 2 * scale, h * 0.02 - 10 * scale, CLOSE.w * scale, CLOSE.h * scale);
     return;
   }
-  const scale = h * 0.86 / 505;
-  const place = function (look, x, pose, flip) {
-    soft_spot(ctx, x + 6 * scale, h * 0.935, 54 * scale, 11 * scale, '#2a0830', 0.6);
-    ctx.save(); ctx.translate(x, h * 0.935); ctx.scale(scale * flip, scale); draw_model(ctx, look, pose); ctx.restore();
-  };
-  if (step === 'models') {
-    const gap = Math.min(w / (looks.length + 0.4), 105 * scale);
-    looks.forEach(function (look, i) { place(look, w / 2 + (i - (looks.length - 1) / 2) * gap, make_pose(MODELS[look.model].body, { time: time + i }), 1); });
-  }
-  if (step === 'clothes') place(looks[current], w / 2, make_pose(MODELS[looks[current].model].body, { time: time }), 1);
-  if (step === 'walk') {
-    const t = beat % 14;
-    const m = t < 8 ? walking(looks[current], beat, 0, 1, false, time) : posing(looks[current], t - 8, 14 - t + 0.8, 0, 1, time);
-    place(looks[current], w / 2, m.pose, m.flip || 1);
-  }
+  const cast = step === 'models' ? looks : [looks[current]];
+  const tall = h * 0.93;
+  const wide = tall * CELL.w / CELL.h;
+  const gap = Math.min(w / (cast.length + 0.5), wide * 0.75);
+  cast.forEach(function (look, i) {
+    const x = w / 2 + (i - (cast.length - 1) / 2) * gap;
+    const picture = look_frame(look, n);
+    if (!picture) { if (i === 0) draw_wait(ctx, w, h); return; }
+    soft_spot(ctx, x + tall * 0.01, h * 0.945, tall * 0.13, tall * 0.022, '#2a0830', 0.6);
+    ctx.drawImage(picture, x - wide / 2, h * 0.95 - tall * FEET, wide, tall);
+  });
 }
 
 /* ---------- The show ---------- */
@@ -532,12 +466,14 @@ function run_show(ctx, w, h, now) {
   // Cap each step so the show waits when the tab is in the background.
   show.beat += Math.min(0.1, (now - show.last) / 1000) * music_bpm(design.music) / 60;
   show.last = now;
+  // Dye everything during the title, and hold the title until every picture is ready.
+  if (show.beat < OPENING_BEATS && !(prepare_looks(design.looks) && prepare_looks(design.looks))) show.beat = Math.min(show.beat, 5);
   const state = show_at(design, show.plan, show.beat, now / 1000);
   draw_show(ctx, w, h, design, state);
   document.querySelector('.title_card').classList.toggle('gone', show.beat > 7);
   $('caption').textContent = state.caption;
 
-  const poses = show.plan.walkers.filter(function (p) { return show.beat >= p.arrive; }).length + (show.beat >= show.plan.line - 2 ? 1 : 0);
+  const poses = show.plan.walkers.filter(function (p) { return show.beat >= p.close; }).length + (show.beat >= show.plan.finale + 4 ? 1 : 0);
   if (poses > show.claps) { show.claps = poses; if (!muted) clap(poses > design.looks.length ? 6 : 2.5, 0.16); }
   if (show.beat > show.plan.end - 5 && !show.faded) { show.faded = true; fade_music(2.4); }
   if (show.beat >= show.plan.end) end_show();
@@ -551,8 +487,9 @@ function frame(now) {
     const canvas = $('home_canvas');
     if (!demo) { demo = { design: random_show(), from: now }; demo.plan = plan_show(demo.design); }
     const beat = 14 + (now - demo.from) / 60000 * 104;
-    if (beat > demo.plan.finale - 8) demo = null;
-    else draw_show(fit_canvas(canvas), canvas.clientWidth, canvas.clientHeight, demo.design, Object.assign(show_at(demo.design, demo.plan, beat, now / 1000), { focus: null, flashes: false }));
+    if (!look_frame(demo.design.looks[0], 0)) demo.from = now;
+    if (beat > demo.plan.end) demo = null;
+    else draw_show(fit_canvas(canvas), canvas.clientWidth, canvas.clientHeight, demo.design, Object.assign(show_at(demo.design, demo.plan, beat, now / 1000), { flashes: false, house: 1, close: null }));
   }
   if (screen === 'studio' && design.looks.length) { const canvas = $('mirror'); draw_preview(fit_canvas(canvas), canvas.clientWidth, canvas.clientHeight, now); }
   if (screen === 'show') { const canvas = $('stage'); run_show(fit_canvas(canvas), canvas.clientWidth, canvas.clientHeight, now); }
@@ -581,7 +518,7 @@ $('brief_close').onclick = function () { $('brief').close(); };
 $('brief').addEventListener('close', function () { if (design) theme = find_theme(design.theme_id); });
 $('studio_home').onclick = function () { write_save(); go('home'); };
 $('studio_brief').onclick = function () { open_brief(theme.id); };
-$('surprise').onclick = function () { if (step === 'clothes') surprise(design.looks[current], theme); else surprise_beauty(design.looks[current]); draw_studio(); write_save(); };
+$('surprise').onclick = function () { (step === 'clothes' ? surprise_dress : surprise_makeup)(design.looks[current], theme); draw_studio(); write_save(); };
 $('next').onclick = function () {
   const keys = Object.keys(STEPS);
   const next = keys[keys.indexOf(step) + 1];
@@ -604,6 +541,7 @@ document.addEventListener('visibilitychange', function () {
 });
 window.addEventListener('resize', function () { if (screen === 'studio') draw_thumbs(); });
 
+when_loaded = function () { if (screen === 'studio') draw_thumbs(); };
 load_save();
 go('home');
 document.fonts.load('104px Yesteryear');
