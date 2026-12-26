@@ -7,7 +7,7 @@
 function stage_view(w, h) {
   const horizon = h * 0.33;
   const front = h * 0.93;
-  return { w: w, h: h, horizon: horizon, front: front, half: Math.min(w * 0.36, h * 0.34), figure: h * 0.62 / 400, back_y: horizon + (front - horizon) / 3.3 };
+  return { w: w, h: h, horizon: horizon, front: front, half: Math.min(w * 0.36, h * 0.34), figure: h * 0.66 / 460, back_y: horizon + (front - horizon) / 3.3 };
 }
 
 /** Turn a runway position into a screen point and scale. */

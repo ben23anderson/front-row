@@ -4,7 +4,7 @@
  */
 
 const SAVE_KEY = 'front_row_save';
-const STEPS = { models: 'Models', clothes: 'Clothes', runway: 'Runway', music: 'Music', walk: 'Walk' };
+const STEPS = { models: 'Models', clothes: 'Clothes', beauty: 'Beauty', runway: 'Runway', music: 'Music', walk: 'Walk' };
 const $ = function (id) { return document.getElementById(id); };
 
 let save = { stars: {}, shows: [], draft: null };
@@ -13,6 +13,7 @@ let theme = null;
 let screen = 'home';
 let step = 'models';
 let slot = 'dress';
+let beauty_tab = 'hair';
 let current = 0;
 let show = null;
 let demo = null;
@@ -22,6 +23,8 @@ let muted = false;
 
 function load_save() {
   try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY))); } catch (e) { /* Private windows: play without saving. */ }
+  // Looks saved by an earlier version get anything that was added since.
+  if (save.draft) save.draft.looks = save.draft.looks.map(function (look) { return Object.assign(new_look(look.model), look); });
 }
 
 function write_save() {
@@ -37,13 +40,20 @@ function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
 function piece(item, color, color_2, fabric) { return { item: item, color: color, color_2: color_2, fabric: fabric || 'solid' }; }
 
-/** A model in the plain clothes they arrive in. */
+/** A finished makeup look, ready to change part by part. */
+function new_makeup(key) {
+  const m = MAKEUP[key];
+  return { look: key, lips: m.lips, shadow: m.shadow, liner: m.liner, blush: m.blush, extra: m.extra };
+}
+
+/** A model in the simple black they arrive in. */
 function new_look(id) {
   const model = MODELS[id];
+  const suit = model.strong;
   return {
-    model: id, hair: model.hair, hair_color: model.hair_color, lips: 'natural', walk: 'classic', pose: 'hip',
-    dress: piece('none', 'fuchsia', 'white'), top: piece('tee', 'white', 'fuchsia'), bottom: piece('skinny', 'navy', 'sky', 'denim'),
-    outer: piece('none', 'black', 'white'), shoes: piece('sneakers', 'white', 'fuchsia'), hat: piece('none', 'fuchsia', 'white'),
+    model: id, hair: model.hair, hair_color: model.hair_color, hair_tips: 'none', makeup: new_makeup('fresh'), walk: 'classic', pose: 'hip',
+    dress: piece(suit ? 'none' : 'slip', 'black', 'white', 'satin'), top: piece(suit ? 'shirt' : 'none', 'white', 'fuchsia'), bottom: piece(suit ? 'skinny' : 'none', 'black', 'white'),
+    outer: piece('none', 'black', 'white'), shoes: piece(suit ? 'ankle' : 'pumps', 'black', 'fuchsia'), hat: piece('none', 'fuchsia', 'white'),
     neck: piece('none', 'gold', 'white'), glasses: piece('none', 'black', 'white'), bag: piece('none', 'fuchsia', 'gold')
   };
 }
@@ -64,9 +74,20 @@ function surprise(look, for_theme) {
     look[key] = piece(wear ? suits(SLOTS[key].items) : 'none', color, pick(others), Math.random() < 0.55 ? suits(FABRICS) : 'solid');
   });
   if (Math.random() < 0.5) look.dress.item = 'none';
-  look.lips = pick(Object.keys(LIPS));
+  look.hair = suits(HAIR);
+  look.makeup = new_makeup(suits(MAKEUP));
   look.walk = suits(WALKS);
   look.pose = pick(Object.keys(POSES));
+}
+
+/** New hair and makeup only, leaving the clothes alone. */
+function surprise_beauty(look) {
+  const other = new_look(look.model);
+  surprise(other, theme);
+  look.hair = other.hair;
+  look.makeup = other.makeup;
+  look.hair_color = pick(Object.keys(HAIR_COLORS));
+  look.hair_tips = Math.random() < 0.3 ? pick(Object.keys(HAIR_COLORS)) : 'none';
 }
 
 function new_design(for_theme) {
@@ -198,12 +219,9 @@ const panels = {
 
   clothes: function () {
     const look = design.looks[current];
-    let html = '<div class="chips slots" data-keep="slots">' + Object.keys(SLOTS).concat(['hair', 'makeup']).map(function (key) {
-      const name = SLOTS[key] ? SLOTS[key].name : key === 'hair' ? 'Hair' : 'Makeup';
-      return '<button data-act="slot" data-value="' + key + '" aria-pressed="' + (key === slot) + '">' + name + '</button>';
+    let html = '<div class="chips slots" data-keep="slots">' + Object.keys(SLOTS).map(function (key) {
+      return '<button data-act="slot" data-value="' + key + '" aria-pressed="' + (key === slot) + '">' + SLOTS[key].name + '</button>';
     }).join('') + '</div>';
-    if (slot === 'hair') return html + tiles('hair', look.hair, HAIR, 'hair') + '<h3>Hair color</h3>' + swatches('hair_color', look.hair_color, HAIR_COLORS);
-    if (slot === 'makeup') return html + '<h3>Lip and eye color</h3>' + swatches('lips', look.lips, LIPS);
     const p = look[slot];
     html += tiles('item', p.item, SLOTS[slot].items, 'item');
     if (slot === 'dress' && p.item === 'none') html += '<p>Wearing a top and bottom. Pick a dress to swap them out.</p>';
@@ -212,6 +230,21 @@ const panels = {
     if (slot !== 'glasses' && !(slot === 'neck' && p.item !== 'scarf')) html += '<h3>Fabric</h3>' + chips('fabric', p.fabric, FABRICS);
     if (FABRICS[p.fabric].two || slot === 'dress' || slot === 'hat' || slot === 'bag') html += '<h3>Second color</h3>' + swatches('color_2', p.color_2, COLORS);
     return html;
+  },
+
+  beauty: function () {
+    const look = design.looks[current];
+    const m = look.makeup;
+    const html = '<div class="chips slots">' + ['hair', 'makeup'].map(function (key) {
+      return '<button data-act="beauty_tab" data-value="' + key + '" aria-pressed="' + (key === beauty_tab) + '">' + (key === 'hair' ? 'Hair' : 'Makeup') + '</button>';
+    }).join('') + '</div>';
+    if (beauty_tab === 'hair') {
+      return html + tiles('hair', look.hair, HAIR, 'hair') + '<h3>Hair color</h3>' + swatches('hair_color', look.hair_color, HAIR_COLORS) +
+        '<h3>Dip-dyed ends</h3>' + swatches('hair_tips', look.hair_tips, Object.assign({ none: null }, HAIR_COLORS));
+    }
+    return html + tiles('makeup', m.look, MAKEUP, 'makeup') + '<h3>Lips</h3>' + swatches('lips', m.lips, LIPS) +
+      '<h3>Eyeshadow</h3>' + swatches('shadow', m.shadow, SHADOWS) + '<h3>Eyeliner</h3>' + chips('liner', m.liner, LINERS) +
+      '<h3>Blush</h3>' + swatches('blush', m.blush, BLUSH) + '<h3>Finishing touch</h3>' + chips('extra', m.extra, FACE_EXTRAS);
   },
 
   runway: function () {
@@ -250,6 +283,9 @@ function draw_part(canvas, look, y0, y1, x) {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   ctx.clearRect(0, 0, w, h);
+  const tall = MODELS[look.model].body.tall;
+  y0 *= tall;
+  y1 *= tall;
   const scale = h / (y1 - y0);
   ctx.translate(w / 2 - (x || 0) * scale, -y0 * scale);
   ctx.scale(scale, scale);
@@ -259,16 +295,17 @@ function draw_part(canvas, look, y0, y1, x) {
 
 /** @private Fill in every picture button. */
 function draw_thumbs() {
-  const crops = { dress: [-352, 8], top: [-352, -225], bottom: [-280, 8], outer: [-352, -60], shoes: [-125, 6], hat: [-436, -328], neck: [-362, -248], glasses: [-410, -335], bag: [-250, -150, -34] };
+  const crops = { dress: [-400, 8], top: [-398, -272], bottom: [-330, 8], outer: [-400, -90], shoes: [-125, 6], hat: [-490, -384], neck: [-408, -296], glasses: [-464, -388], bag: [-296, -196, -30] };
   document.querySelectorAll('#panel canvas').forEach(function (canvas) {
     const key = canvas.dataset.key;
     const kind = canvas.dataset.thumb;
     const look = design.looks[current];
-    if (kind === 'model') draw_part(canvas, design.looks.find(function (l) { return l.model === key; }) || new_look(key), -426, -300);
-    if (kind === 'hair') draw_part(canvas, Object.assign(new_look(look.model), { hair: key, hair_color: look.hair_color, lips: look.lips }), -430, -290);
+    if (kind === 'model') draw_part(canvas, design.looks.find(function (l) { return l.model === key; }) || new_look(key), -486, -352);
+    if (kind === 'hair') draw_part(canvas, Object.assign(new_look(look.model), { hair: key, hair_color: look.hair_color, hair_tips: look.hair_tips, makeup: look.makeup }), -488, -330);
+    if (kind === 'makeup') draw_part(canvas, Object.assign(new_look(look.model), { hair: look.hair, hair_color: look.hair_color, hair_tips: look.hair_tips, makeup: new_makeup(key) }), -458, -394);
     if (kind === 'item') {
-      const bare = Object.assign(new_look(look.model), { hair: look.hair, hair_color: look.hair_color, lips: look.lips });
-      bare.top.item = bare.bottom.item = 'none';
+      const bare = Object.assign(new_look(look.model), { hair: look.hair, hair_color: look.hair_color, hair_tips: look.hair_tips, makeup: look.makeup });
+      bare.dress.item = bare.top.item = bare.bottom.item = 'none';
       bare.shoes = piece('pumps', 'cream', 'white');
       bare[slot] = Object.assign({}, look[slot], { item: key });
       draw_part(canvas, bare, crops[slot][0], crops[slot][1], crops[slot][2]);
@@ -294,12 +331,12 @@ function draw_studio() {
   $('steps').innerHTML = Object.keys(STEPS).map(function (key) {
     return '<button data-act="step" data-value="' + key + '" ' + (key === step ? 'aria-current="step"' : '') + '>' + STEPS[key] + '</button>';
   }).join('');
-  const personal = step === 'clothes' || step === 'walk';
+  const personal = step === 'clothes' || step === 'beauty' || step === 'walk';
   $('lineup').hidden = !personal;
   $('lineup').innerHTML = design.looks.map(function (look, i) {
     return '<button data-act="look" data-value="' + i + '" aria-pressed="' + (i === current) + '">' + MODELS[look.model].name + '</button>';
   }).join('');
-  $('surprise').hidden = step !== 'clothes';
+  $('surprise').hidden = step !== 'clothes' && step !== 'beauty';
   const keys = Object.keys(STEPS);
   const next = keys[keys.indexOf(step) + 1];
   $('next').textContent = next ? 'Next: ' + STEPS[next] : 'Start the show';
@@ -336,7 +373,14 @@ const actions = {
   fabric: function (value) { design.looks[current][slot].fabric = value; },
   hair: function (value) { design.looks[current].hair = value; },
   hair_color: function (value) { design.looks[current].hair_color = value; },
-  lips: function (value) { design.looks[current].lips = value; },
+  hair_tips: function (value) { design.looks[current].hair_tips = value; },
+  beauty_tab: function (value) { beauty_tab = value; },
+  makeup: function (value) { design.looks[current].makeup = new_makeup(value); },
+  lips: function (value) { design.looks[current].makeup.lips = value; },
+  shadow: function (value) { design.looks[current].makeup.shadow = value; },
+  liner: function (value) { design.looks[current].makeup.liner = value; },
+  blush: function (value) { design.looks[current].makeup.blush = value; },
+  extra: function (value) { design.looks[current].makeup.extra = value; },
   walk: function (value) { design.looks[current].walk = value; preview_from = performance.now(); },
   pose: function (value) { design.looks[current].pose = value; preview_from = performance.now() - 8 * 60000 / music_bpm(design.music); },
   walk_all: function () { const from = design.looks[current]; design.looks.forEach(function (l) { l.walk = from.walk; l.pose = from.pose; }); },
@@ -397,7 +441,18 @@ function draw_preview(ctx, w, h, now) {
     return;
   }
   draw_dressing_room(ctx, w, h, time);
-  const scale = h * 0.86 / 440;
+  if (step === 'beauty') {
+    // Close up at the mirror, with hats and glasses off so nothing hides the work.
+    const look = Object.assign({}, looks[current], { hat: piece('none'), glasses: piece('none') });
+    const body = MODELS[look.model].body;
+    const close = h / 128;
+    ctx.save();
+    ctx.translate(w / 2, h * 0.5 + 420 * body.tall * close); ctx.scale(close, close);
+    draw_model(ctx, look, make_pose(body, { time: time }));
+    ctx.restore();
+    return;
+  }
+  const scale = h * 0.86 / 505;
   const place = function (look, x, pose, flip) {
     ctx.fillStyle = 'rgba(80,10,70,.2)'; ctx.beginPath(); ctx.ellipse(x, h * 0.935, 40 * scale, 7 * scale, 0, 0, TAU); ctx.fill();
     ctx.save(); ctx.translate(x, h * 0.935); ctx.scale(scale * flip, scale); draw_model(ctx, look, pose); ctx.restore();
@@ -503,7 +558,7 @@ $('brief_close').onclick = function () { $('brief').close(); };
 $('brief').addEventListener('close', function () { if (design) theme = find_theme(design.theme_id); });
 $('studio_home').onclick = function () { write_save(); go('home'); };
 $('studio_brief').onclick = function () { open_brief(theme.id); };
-$('surprise').onclick = function () { surprise(design.looks[current], theme); draw_studio(); write_save(); };
+$('surprise').onclick = function () { if (step === 'clothes') surprise(design.looks[current], theme); else surprise_beauty(design.looks[current]); draw_studio(); write_save(); };
 $('next').onclick = function () {
   const keys = Object.keys(STEPS);
   const next = keys[keys.indexOf(step) + 1];

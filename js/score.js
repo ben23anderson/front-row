@@ -34,11 +34,12 @@ function score_show(design, theme) {
   const result = {
     looks: looks,
     clothes: average(looks),
+    beauty: average(design.looks.map(function (look) { return (fits(HAIR[look.hair].tags, theme) ? 0.5 : 0.2) + (fits(MAKEUP[look.makeup.look].tags, theme) ? 0.5 : 0.15); })),
     runway: (fits(BACKDROPS[design.backdrop].tags, theme) ? 0.5 : 0.1) + (fits(FLOORS[design.floor].tags, theme) ? 0.25 : 0.05) + (fits(EFFECTS[design.effect].tags, theme) ? 0.25 : 0.05),
     music: theme.tracks.includes(design.music.track) ? 1 : 0.35,
     walk: average(design.looks.map(function (look) { return fits(WALKS[look.walk].tags, theme) ? 1 : 0.4; }))
   };
-  const total = result.clothes * 0.5 + result.runway * 0.2 + result.music * 0.15 + result.walk * 0.15;
+  const total = result.clothes * 0.42 + result.beauty * 0.16 + result.runway * 0.16 + result.music * 0.13 + result.walk * 0.13;
   result.stars = total >= 0.82 ? 5 : total >= 0.66 ? 4 : total >= 0.48 ? 3 : 2;
   return result;
 }
@@ -57,7 +58,7 @@ function star_piece(look) {
   return (piece.color + ' ' + fabric + SLOTS[slot].items[piece.item].name).toLowerCase();
 }
 
-/** Three short reviews, each about something the player actually chose. */
+/** Four short reviews, each about something the player actually chose. */
 function write_reviews(design, theme, result) {
   const best = design.looks[result.looks.indexOf(Math.max.apply(null, result.looks))];
   const name = MODELS[best.model].name;
@@ -66,6 +67,12 @@ function write_reviews(design, theme, result) {
     : result.clothes >= 0.5
       ? name + "'s " + star_piece(best) + ' was the look of the night. A few of the others drifted from the brief. More ' + suggestion(FABRICS, theme) + ', please.'
       : 'Lovely clothes, but I kept checking the invitation. Next time reach for ' + suggestion(Object.assign({}, SLOTS.dress.items, SLOTS.outer.items), theme) + ' shapes and the colors in the brief.';
+  const made_up = MAKEUP[best.makeup.look].name.toLowerCase();
+  const beauty = result.beauty >= 0.8
+    ? 'The close-ups! ' + HAIR[best.hair].name + ' hair and that ' + made_up + ' makeup on ' + name + '. I want the whole look by Friday.'
+    : fits(MAKEUP[best.makeup.look].tags, theme)
+      ? 'The ' + made_up + ' makeup was just right. For the hair, I would have gone with ' + suggestion(HAIR, theme) + '.'
+      : 'Beautiful faces, but the makeup was dressed for another night. Try the ' + suggestion(MAKEUP, theme) + ' look next time.';
   const set = result.runway >= 0.9
     ? 'The curtain went up and the whole room said "oh". ' + BACKDROPS[design.backdrop].name + ' with ' + FLOORS[design.floor].name.toLowerCase() + ' underfoot: perfect.'
     : fits(BACKDROPS[design.backdrop].tags, theme)
@@ -80,6 +87,7 @@ function write_reviews(design, theme, result) {
         : 'Good energy from start to finish. A ' + suggestion(WALKS, theme) + ' walk to ' + TRACKS[theme.tracks[0]].name + ' would tie it all together.';
   return [
     { critic: 'Odette Vale', paper: 'Hem & Seam', text: clothes },
+    { critic: 'Juno Park', paper: 'The Vanity', text: beauty },
     { critic: 'Barnaby Flint', paper: 'The Evening Runway', text: set },
     { critic: 'Coco Marsh', paper: 'Curtain Up Radio', text: sound }
   ];

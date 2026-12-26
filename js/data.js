@@ -106,36 +106,72 @@ const SLOTS = {
 };
 
 const HAIR = {
-  long: 'Long', waves: 'Waves', bob: 'Bob', pony: 'Ponytail', bun: 'Top bun',
-  buns: 'Two buns', afro: 'Afro', braids: 'Braids', locs: 'Locs', crop: 'Short crop'
+  long: { name: 'Sleek', tags: ['formal', 'space', 'street'] },
+  waves: { name: 'Beach waves', tags: ['beach', 'romantic', 'wild'] },
+  glam: { name: 'Old Hollywood', tags: ['formal', 'royal', 'retro'] },
+  curls: { name: 'Big curls', tags: ['disco', 'party', 'wild'] },
+  fringe: { name: 'Long with bangs', tags: ['rock', 'disco', 'street'] },
+  bob: { name: 'Bob', tags: ['street', 'space', 'retro', 'candy'] },
+  pixie: { name: 'Pixie', tags: ['rock', 'space', 'street'] },
+  pony: { name: 'High ponytail', tags: ['party', 'candy', 'street', 'retro'] },
+  half: { name: 'Romantic', tags: ['garden', 'romantic', 'royal'] },
+  updo: { name: 'Chignon', tags: ['royal', 'formal', 'garden', 'winter'] },
+  bun: { name: 'Top bun', tags: ['winter', 'street', 'formal'] },
+  buns: { name: 'Two buns', tags: ['candy', 'space'] },
+  afro: { name: 'Afro', tags: ['disco', 'party', 'rock'] },
+  braids: { name: 'Braids', tags: ['garden', 'wild', 'winter'] },
+  locs: { name: 'Locs', tags: ['street', 'wild', 'rock', 'beach'] },
+  crop: { name: 'Short crop', tags: ['street', 'formal', 'winter'] }
 };
 
 const HAIR_COLORS = {
-  black: '#2a2026', espresso: '#4a2c22', chestnut: '#7c4527', copper: '#c1592a',
-  honey: '#d99a45', blonde: '#f0cf7c', silver: '#cfd2dc', pink: '#ff86bd',
-  violet: '#8d5ad6', teal: '#2fb3ad'
+  black: '#2a2026', espresso: '#4a2c22', chestnut: '#7c4527', copper: '#c1592a', honey: '#d99a45', blonde: '#f0cf7c',
+  platinum: '#f3ead6', silver: '#c4c9d6', cherry: '#a81d3c', pink: '#ff86bd', violet: '#8d5ad6', blue: '#4a86e0', teal: '#2fb3ad'
 };
 
 const LIPS = {
-  natural: null, rose: '#d9547c', red: '#cf1f38', fuchsia: '#e0188a',
-  berry: '#8c1f4d', coral: '#f36f5a', violet: '#7a45b8', gold: '#d9a441'
+  natural: null, nude: '#c98272', rose: '#d9547c', red: '#cf1f38', fuchsia: '#e0188a', berry: '#8c1f4d',
+  coral: '#f36f5a', plum: '#5e2350', violet: '#7a45b8', gold: '#d9a441', black: '#2b1a24'
+};
+
+const SHADOWS = {
+  none: null, champagne: '#f0cfa0', bronze: '#a8663a', rose: '#e0688f', fuchsia: '#e8178a', violet: '#8a4fd0',
+  blue: '#3f86e8', ice: '#a8dcf7', teal: '#17a79f', green: '#3f9a58', gold: '#e8b22c', silver: '#c9d0e0', smoke: '#4a3a50'
+};
+
+const LINERS = { soft: 'Soft', winged: 'Winged', smoky: 'Smoky', graphic: 'Graphic' };
+const BLUSH = { none: null, peach: '#ff8a65', pink: '#ff5f94', berry: '#c8326e', bronze: '#b3602f' };
+const FACE_EXTRAS = { none: 'None', freckles: 'Freckles', mark: 'Beauty mark', glitter: 'Glitter', gems: 'Gems', stars: 'Stars' };
+
+/* Finished makeup looks. The player starts from one, then changes any part. */
+const MAKEUP = {
+  fresh: { name: 'Fresh', tags: ['garden', 'beach', 'romantic'], lips: 'rose', shadow: 'champagne', liner: 'soft', blush: 'pink', extra: 'none' },
+  classic: { name: 'Red lip', tags: ['retro', 'formal', 'royal'], lips: 'red', shadow: 'champagne', liner: 'winged', blush: 'pink', extra: 'none' },
+  smoky: { name: 'Smoky', tags: ['rock', 'party', 'street', 'formal'], lips: 'nude', shadow: 'smoke', liner: 'smoky', blush: 'bronze', extra: 'none' },
+  glitter: { name: 'Glitter', tags: ['disco', 'party'], lips: 'fuchsia', shadow: 'violet', liner: 'winged', blush: 'pink', extra: 'glitter' },
+  frost: { name: 'Frosted', tags: ['winter', 'space'], lips: 'berry', shadow: 'ice', liner: 'winged', blush: 'pink', extra: 'gems' },
+  candy: { name: 'Candy pop', tags: ['candy', 'party'], lips: 'fuchsia', shadow: 'blue', liner: 'graphic', blush: 'pink', extra: 'stars' },
+  golden: { name: 'Golden hour', tags: ['beach', 'wild', 'royal', 'disco'], lips: 'coral', shadow: 'gold', liner: 'soft', blush: 'bronze', extra: 'freckles' },
+  jungle: { name: 'Emerald', tags: ['wild', 'royal'], lips: 'plum', shadow: 'green', liner: 'winged', blush: 'bronze', extra: 'none' },
+  neon: { name: 'Graphic', tags: ['street', 'space', 'rock'], lips: 'nude', shadow: 'teal', liner: 'graphic', blush: 'peach', extra: 'none' },
+  starlet: { name: 'Starlet', tags: ['formal', 'royal', 'retro', 'romantic'], lips: 'berry', shadow: 'rose', liner: 'winged', blush: 'berry', extra: 'mark' }
 };
 
 /* Body numbers are half-widths used by figure.js. */
-const BODY_SLIM = { shoulder: 25, bust: 21, waist: 15, hip: 22, leg: 1, arm: 1, tall: 1 };
-const BODY_CURVE = { shoulder: 28, bust: 28, waist: 21, hip: 31, leg: 1.3, arm: 1.28, tall: 0.98 };
-const BODY_SOFT = { shoulder: 26, bust: 24, waist: 18, hip: 26, leg: 1.14, arm: 1.1, tall: 0.96 };
-const BODY_BROAD = { shoulder: 33, bust: 27, waist: 21, hip: 21, leg: 1.12, arm: 1.25, tall: 1.03 };
+const BODY_SLIM = { shoulder: 22.5, bust: 18, waist: 11.5, hip: 18.5, leg: 0.82, arm: 0.76, tall: 1.03 };
+const BODY_CURVE = { shoulder: 24, bust: 22, waist: 13.5, hip: 24, leg: 0.98, arm: 0.88, tall: 1.01 };
+const BODY_SOFT = { shoulder: 23, bust: 19.5, waist: 12.5, hip: 20.5, leg: 0.88, arm: 0.8, tall: 1 };
+const BODY_BROAD = { shoulder: 30, bust: 24, waist: 17, hip: 18, leg: 0.95, arm: 1.02, tall: 1.06 };
 
 const MODELS = {
-  imani: { name: 'Imani', skin: '#7a4a30', body: BODY_SLIM, hair: 'afro', hair_color: 'black', eyes: '#3a2418', note: 'Never misses a beat' },
+  imani: { name: 'Imani', skin: '#7a4a30', body: BODY_SLIM, hair: 'afro', hair_color: 'black', eyes: '#7a4a1e', note: 'Never misses a beat' },
   sofia: { name: 'Sofia', skin: '#e8b48e', body: BODY_CURVE, hair: 'waves', hair_color: 'chestnut', eyes: '#5b7a3a', note: 'Lives for a big finish' },
   mei: { name: 'Mei', skin: '#f3cfae', body: BODY_SLIM, hair: 'bob', hair_color: 'black', eyes: '#3a2418', note: 'Cool under any light' },
-  kofi: { name: 'Kofi', skin: '#5d3826', body: BODY_BROAD, hair: 'locs', hair_color: 'espresso', eyes: '#2c1a12', note: 'Dancer turned model' },
-  freya: { name: 'Freya', skin: '#fadcc8', body: BODY_SOFT, hair: 'long', hair_color: 'copper', eyes: '#4a8a86', note: 'Laughs before every show' },
+  kofi: { name: 'Kofi', strong: true, skin: '#5d3826', body: BODY_BROAD, hair: 'locs', hair_color: 'espresso', eyes: '#2c1a12', note: 'Dancer turned model' },
+  freya: { name: 'Freya', skin: '#fadcc8', body: BODY_SOFT, hair: 'glam', hair_color: 'copper', eyes: '#4a8a86', note: 'Laughs before every show' },
   priya: { name: 'Priya', skin: '#b87a50', body: BODY_SOFT, hair: 'braids', hair_color: 'black', eyes: '#4a2c1a', note: 'Sews her own hems' },
-  mateo: { name: 'Mateo', skin: '#cf9468', body: BODY_BROAD, hair: 'crop', hair_color: 'espresso', eyes: '#5a3a1e', note: 'Smiles on count four' },
-  zuri: { name: 'Zuri', skin: '#8f5a3a', body: BODY_CURVE, hair: 'bun', hair_color: 'espresso', eyes: '#3a2418', note: 'Owns the turn' },
+  mateo: { name: 'Mateo', strong: true, skin: '#cf9468', body: BODY_BROAD, hair: 'crop', hair_color: 'espresso', eyes: '#6a8a4a', note: 'Smiles on count four' },
+  zuri: { name: 'Zuri', skin: '#8f5a3a', body: BODY_CURVE, hair: 'curls', hair_color: 'espresso', eyes: '#8a5a22', note: 'Owns the turn' },
   leilani: { name: 'Leilani', skin: '#c98d62', body: BODY_SLIM, hair: 'pony', hair_color: 'espresso', eyes: '#4a2c1a', note: 'Walks like the tide' },
   june: { name: 'June', skin: '#f6d2b8', body: BODY_SOFT, hair: 'buns', hair_color: 'blonde', eyes: '#5a86c4', note: 'Collects sunglasses' }
 };

@@ -4,7 +4,7 @@
  */
 
 const WALK_BEATS = 12;
-const POSE_BEATS = 6;
+const POSE_BEATS = 8;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Plan when each model walks, and when the finale starts. */
@@ -62,7 +62,7 @@ function show_at(design, plan, beat, time) {
       state.cheer = Math.max(state.cheer, 0.75);
       state.flashes = !calm.matches;
       state.caption = (i + 1) + '. ' + MODELS[w.look.model].name;
-      if (design.formation !== 'group') state.focus = { x: w.x, d: w.front, amount: Math.min(ease(t / 1.5), ease((w.turn - beat) / 1.2)) };
+      if (design.formation !== 'group') state.focus = { x: w.x, d: w.front, amount: Math.min(ease(t / 1.5), ease((w.turn - beat) / 1.2)), close: Math.min(ease((t - 2) / 0.9), ease((5.6 - t) / 0.9)), tall: MODELS[w.look.model].body.tall };
     } else {
       const k = (beat - w.turn) / WALK_BEATS;
       state.models.push(walking(w.look, beat, w.x + lane * Math.sin(k * Math.PI), lerp(w.front, 3, k), true, time));
@@ -86,14 +86,14 @@ function show_at(design, plan, beat, time) {
   return state;
 }
 
-/** Draw one moment of the show, moving the camera in for each pose. */
+/** Draw one moment of the show. The camera moves in for each pose, then closer still for the hair and makeup. */
 function draw_show(ctx, w, h, design, state) {
   ctx.save();
   if (state.focus && !calm.matches) {
-    const zoom = 1 + state.focus.amount * 0.24;
+    const zoom = 1 + state.focus.amount * 0.2 + state.focus.close * 1.7;
     const p = project(stage_view(w, h), state.focus.x, state.focus.d);
-    const y = p.y - 265 * p.scale;
-    ctx.translate(p.x, y); ctx.scale(zoom, zoom); ctx.translate(-p.x, -y);
+    const y = p.y - lerp(300, 418 * state.focus.tall, state.focus.close) * p.scale;
+    ctx.translate(p.x, lerp(y, h * 0.46, state.focus.close)); ctx.scale(zoom, zoom); ctx.translate(-p.x, -y);
   }
   draw_scene(ctx, w, h, design, state);
   ctx.restore();
@@ -107,12 +107,25 @@ function take_photo(design, look, w, h) {
   const ctx = canvas.getContext('2d');
   const view = stage_view(w, h);
   const p = project(view, 0, 1.12);
-  const zoom = 1.3;
+  const zoom = 1.24;
   ctx.translate(w / 2, h / 2 + h * 0.02);
   ctx.scale(zoom, zoom);
-  ctx.translate(-p.x, -(p.y - 205 * p.scale));
+  ctx.translate(-p.x, -(p.y - 232 * p.scale));
   const pose = make_pose(MODELS[look.model].body, { pose: look.pose, pose_t: 3.2, time: 1 });
   draw_scene(ctx, w, h, design, { models: [{ look: look, x: 0, d: 1.12, pose: pose }], time: 2.4, beat: 1, empty: true });
+  // A close-up of the hair and makeup in the corner
+  const r = w * 0.17;
+  ctx.setTransform(1, 0, 0, 1, w - r - 16, h - r - 16);
+  ctx.fillStyle = '#ffd3e6';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.clip();
+  const size = r * 2 / 86;
+  ctx.scale(size, size); ctx.translate(0, 424 * MODELS[look.model].body.tall);
+  draw_model(ctx, look, make_pose(MODELS[look.model].body, { time: 1 }));
+  ctx.restore();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
   return canvas;
 }
 
