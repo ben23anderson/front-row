@@ -550,7 +550,7 @@ function frame(now) {
 }
 
 // Inside Claude a page cannot start a download, so say how to save the picture instead
-if (window.claude) { $('spread_save').hidden = true; $('spread_hold').hidden = false; }
+if (window.claude || /claude/.test(location.hostname)) { $('spread_save').hidden = true; $('spread_hold').hidden = false; }
 load_save();
 open_world($('view'));
 load_dolls().then(function () { go_home(); requestAnimationFrame(frame); }).catch(function () { $('loading').querySelector('p').textContent = 'The studio could not open. Check your connection and load the page again.'; });

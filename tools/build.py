@@ -231,4 +231,4 @@ def clip(name,file):
     index['clips'][name]=dict(go=round(go*1.115,4),n=len(Q),fps=30/step_,q=put(np.round(np.array(Q)*32767).astype('<i2')),p=put(np.array(P,'<f4')),loop=walkish or 'idle' in file); print('clip',name,len(Q),flush=True)
     for o in new: bpy.data.objects.remove(o)
 for n,f in CLIPS.items(): clip(n,f)
-open(OUT+'/doll.bin','wb').write(blob); json.dump(index,open(OUT+'/doll.json','w'),separators=(',',':')); print('NOTE packed',len(blob)//1024,'KB',flush=True)
+import base64; open(OUT+'/doll.txt','w').write(base64.b64encode(blob).decode()); json.dump(index,open(OUT+'/doll.json','w'),separators=(',',':')); print('NOTE packed',len(blob)//1024,'KB',flush=True)

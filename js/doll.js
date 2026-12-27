@@ -5,16 +5,20 @@
 
 const LOW = -1.2;   // Positions are packed as 16-bit numbers between LOW and LOW + SPAN metres
 const SPAN = 3.6;
-let pack = null;    // The index of everything in doll.bin
+let pack = null;    // The index of everything in doll.txt
 let bin = null;
 const shapes = {};  // Unpacked geometry, by piece name
 const pictures = {};
 
 /** Load the packed models. Resolves when the first doll can be drawn. */
 async function load_dolls() {
-  const [info, data] = await Promise.all([fetch('art/doll.json').then(function (r) { return r.json(); }), fetch('art/doll.bin').then(function (r) { return r.arrayBuffer(); })]);
+  const [info, data] = await Promise.all([fetch('art/doll.json').then(function (r) { return r.json(); }), fetch('art/doll.txt').then(function (r) { return r.text(); })]);
   pack = info;
-  bin = data;
+  // The models are stored as base64 text, because some hosts will not serve a plain binary file
+  const text = atob(data);
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  bin = bytes.buffer;
 }
 
 /** Load a picture once. Calls ready() when it arrives. */
