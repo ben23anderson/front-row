@@ -1,22 +1,17 @@
-# Adding a model or a dress
+# Making the art
 
-These scripts make the pictures in `art/`. They need Python 3 with `bpy` (Blender 5.1 or later as a Python module), `numpy`, `opencv-python-headless` and `pillow`, plus a copy of [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox).
+`build.py` makes everything in `art/` except the button pictures. It needs Python 3 with `bpy` (Blender 5.1 or later as a Python module), `numpy` and `opencv-python-headless`, plus a copy of [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox). From inside the Rocketbox folder:
 
-1. Run the scripts from inside the Rocketbox folder:
-   `RENDERS=/path/to/renders python3 /path/to/front-row/tools/shoot.py head mei`
-   or `... shoot.py body slip`. Add `test` at the end for one frame and a close-up instead of the whole walk.
-2. Pack the renders for the game. This also prints each model's `skin` numbers:
-   `python3 tools/pack.py /path/to/renders art`
-3. Add the new model or dress to `js/data.js`.
+`python3 /path/to/front-row/tools/build.py /path/to/front-row/art`
 
-Bodies and heads are separate, so a new dress fits every model and a new model can wear every dress.
+It takes about 5 minutes. Then draw the button pictures with `python3 tools/thumbs.py .`, which needs Playwright.
 
 | To add or change | Look in |
 | --- | --- |
-| A model: face, skin, hair and eye color | `MODELS` in `shoot.py`, then `MODELS` in `js/data.js` |
-| Ready-made clothes from the library | `OUTFITS` and `zones()` in `outfits.py`, `DRESSES` in `js/data.js` |
-| A dress | The shapes in `dress()` in `model.py`, `LENGTH` and `ROUGH` in `shoot.py`, `DRESSES` in `js/data.js` |
-| How illustrated the faces look: eye size, lashes, skin | `style.py` |
-| A print | `prints()` in `shoot.py`, then the map format in `pack.py` and `js/models.js` |
-
-On two processor cores an outfit takes 5 to 8 minutes and a model about 5.
+| A ready-made garment | `GARMENTS` in `garments.py`, then its list in `js/data.js` |
+| A dress or skirt shape | `SEWN` in `build.py`, `dress()` in `model.py` |
+| A model | `HEADS` in `build.py`, then `MODELS` in `js/data.js` |
+| A walk or movement | `CLIPS` in `build.py`, then `js/poses.js` |
+| The doll proportions | `doll()` in `build.py` |
+| Color, pattern, hair, jewelry, poses, stages | Only the `js/` files. No build needed, just new button pictures |
+| three.js parts | `three_parts.js`, bundled with esbuild into one `THREE` global |

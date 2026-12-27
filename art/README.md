@@ -1,12 +1,5 @@
-# The artwork
+# Art
 
-These pictures are rendered from 3D people in the [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, used under the MIT License (`LICENSE-rocketbox.txt`). The walks are animations from the same library. The faces were reshaped and repainted for this game, and the dresses, prints and makeup were made for it.
+`doll.bin` holds every body, head, garment and movement, and `doll.json` says where each one is. The `.webp` files next to them say how each garment is shaded (red), which parts take dye (green) and which parts are bare skin (blue). `thumbs.webp` holds the button pictures.
 
-Every model shares one body and one walk. There is one set of pictures per dress (`body_`) and one per model (`head_`), and the game joins them.
-
-| File | What it is |
-| --- | --- |
-| `body_slip.webp` | The walk without a head: 18 frames, in a white dress |
-| `head_mei.webp` | Mei's head for the same 18 frames |
-| `..._close.webp` | The close-up |
-| `..._map.webp` | Which pixels are dress, print and makeup. The game reads these to add color |
+The bodies, faces, ready-made clothes and movement come from the [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox), MIT license, copied in `LICENSE-rocketbox.txt`. They were changed to doll proportions for this game. The dresses, skirts, hair, accessories and stages were made for it.
