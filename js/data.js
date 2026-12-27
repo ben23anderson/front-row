@@ -1,7 +1,7 @@
 /*
  * Front Row: everything the player can choose from.
  * Tags on each item are what the client looks for in a theme.
- * Anything with a `mesh` is a 3D piece in art/doll.bin. The rest is modeled in code.
+ * Anything with a `mesh` is a 3D piece in art/doll.txt. The rest is modeled in code.
  */
 
 const COLORS = {
