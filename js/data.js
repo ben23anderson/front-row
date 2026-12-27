@@ -14,18 +14,28 @@ const COLORS = {
 
 /* Fabrics marked `two` use a second color. */
 const FABRICS = {
-  crepe: { name: 'Crepe', tags: ['garden', 'winter', 'beach'] },
-  satin: { name: 'Satin', tags: ['formal', 'royal', 'winter', 'disco'] },
-  sequins: { name: 'Sequins', tags: ['disco', 'formal'] },
-  stripes: { name: 'Stripes', tags: ['beach', 'candy', 'retro'], two: true },
+  crepe: { name: 'Crepe', tags: ['garden', 'winter', 'beach', 'street', 'wild'] },
+  satin: { name: 'Satin', tags: ['formal', 'royal', 'winter', 'disco', 'rock', 'space'] },
+  sequins: { name: 'Sequins', tags: ['disco', 'formal', 'space'] },
+  stripes: { name: 'Stripes', tags: ['beach', 'candy', 'retro', 'street', 'rock'], two: true },
   dots: { name: 'Dots', tags: ['retro', 'candy'], two: true },
-  floral: { name: 'Floral', tags: ['garden', 'beach'], two: true }
+  floral: { name: 'Floral', tags: ['garden', 'beach', 'wild'], two: true }
 };
 
+/* bottom: the part that takes the second color. Dresses do not have one. */
 const DRESSES = {
   slip: { name: 'Midi dress', tags: ['beach', 'formal', 'disco', 'winter'] },
   swing: { name: 'Swing dress', tags: ['garden', 'candy', 'retro', 'beach', 'disco'] },
-  gown: { name: 'Long gown', tags: ['formal', 'royal', 'winter', 'garden'] }
+  gown: { name: 'Long gown', tags: ['formal', 'royal', 'winter', 'garden'] },
+  sheath: { name: 'Belted dress', tags: ['wild', 'retro', 'winter', 'rock'] },
+  moto: { name: 'Biker jacket', tags: ['rock', 'street', 'wild'], bottom: 'Pants' },
+  belted: { name: 'Field jacket', tags: ['wild', 'street', 'rock'], bottom: 'Jeans' },
+  hoodie: { name: 'Hoodie', tags: ['street', 'candy'], bottom: 'Shorts' },
+  suit: { name: 'Trouser suit', tags: ['formal', 'street', 'space'], bottom: 'Trousers' },
+  knit: { name: 'Wrap cardigan', tags: ['winter', 'garden', 'wild'], bottom: 'Jeans' },
+  tunic: { name: 'Tunic', tags: ['space', 'garden', 'beach', 'disco'], bottom: 'Leggings' },
+  mini: { name: 'Mini skirt', tags: ['disco', 'rock', 'retro', 'candy'], bottom: 'Skirt' },
+  shorts: { name: 'Shorts set', tags: ['beach', 'candy', 'space', 'disco'], bottom: 'Shorts' }
 };
 
 const LIPS = {
@@ -42,14 +52,14 @@ const BLUSH = { none: null, peach: '#ff8a65', pink: '#ff5f94', berry: '#c8326e',
 
 /* Finished makeup looks. The player starts from one, then changes any part. */
 const MAKEUP = {
-  fresh: { name: 'Fresh', tags: ['garden', 'beach'], lips: 'rose', shadow: 'champagne', blush: 'pink' },
+  fresh: { name: 'Fresh', tags: ['garden', 'beach', 'street'], lips: 'rose', shadow: 'champagne', blush: 'pink' },
   classic: { name: 'Red lip', tags: ['retro', 'formal', 'royal'], lips: 'red', shadow: 'champagne', blush: 'pink' },
-  smoky: { name: 'Smoky', tags: ['formal', 'disco'], lips: 'nude', shadow: 'smoke', blush: 'bronze' },
-  party: { name: 'Party', tags: ['disco'], lips: 'fuchsia', shadow: 'violet', blush: 'pink' },
-  frost: { name: 'Frosted', tags: ['winter'], lips: 'berry', shadow: 'ice', blush: 'pink' },
+  smoky: { name: 'Smoky', tags: ['formal', 'disco', 'rock', 'street'], lips: 'nude', shadow: 'smoke', blush: 'bronze' },
+  party: { name: 'Party', tags: ['disco', 'space', 'rock'], lips: 'fuchsia', shadow: 'violet', blush: 'pink' },
+  frost: { name: 'Frosted', tags: ['winter', 'space'], lips: 'berry', shadow: 'ice', blush: 'pink' },
   candy: { name: 'Candy pop', tags: ['candy'], lips: 'fuchsia', shadow: 'blue', blush: 'pink' },
-  golden: { name: 'Golden hour', tags: ['beach', 'disco'], lips: 'coral', shadow: 'gold', blush: 'bronze' },
-  emerald: { name: 'Emerald', tags: ['royal'], lips: 'plum', shadow: 'green', blush: 'bronze' },
+  golden: { name: 'Golden hour', tags: ['beach', 'disco', 'wild'], lips: 'coral', shadow: 'gold', blush: 'bronze' },
+  emerald: { name: 'Emerald', tags: ['royal', 'wild'], lips: 'plum', shadow: 'green', blush: 'bronze' },
   starlet: { name: 'Starlet', tags: ['formal', 'royal', 'retro', 'winter'], lips: 'berry', shadow: 'rose', blush: 'berry' }
 };
 
@@ -132,18 +142,26 @@ const FORMATIONS = {
 const THEMES = [
   { id: 'garden', name: 'Garden Party', client: 'The Rosewater Conservatory', tags: ['garden'], colors: ['pink', 'white', 'green', 'lilac', 'yellow', 'cream'], tracks: ['bossa', 'waltz'],
     brief: 'Our roses are out and so are the teacups. Bring us soft colors, flowers everywhere, and skirts that catch the breeze.' },
+  { id: 'street', name: 'City Lights', client: 'Night Bus Magazine', tags: ['street'], colors: ['black', 'white', 'silver', 'red', 'navy', 'orange'], tracks: ['lofi', 'pop'],
+    brief: 'Dress the people we see from the top deck at midnight. Hoodies, good jackets, easy pants. Make the pavement jealous.' },
   { id: 'beach', name: 'Endless Summer', client: 'Hotel Marisol', tags: ['beach'], colors: ['sky', 'coral', 'white', 'yellow', 'teal', 'orange'], tracks: ['bossa', 'pop'],
     brief: 'The sun is going down and nobody wants to leave. We want easy dresses, stripes and sunset colors, with the sea right behind you.' },
   { id: 'disco', name: 'Disco Fever', client: 'Club Saturn', tags: ['disco'], colors: ['gold', 'silver', 'fuchsia', 'violet', 'orange', 'yellow'], tracks: ['disco'],
-    brief: 'If it does not sparkle, it does not get in. Sequins, satin, bold eyes, and a floor that lights up.' },
+    brief: 'If it does not sparkle, it does not get in. Sequins, satin, minis, bold eyes, and a floor that lights up.' },
+  { id: 'rock', name: 'Encore', client: 'Static Records', tags: ['rock'], colors: ['black', 'red', 'silver', 'violet', 'burgundy', 'white'], tracks: ['rock'],
+    brief: 'The band is late and the crowd is loud. Give us biker jackets, tall boots and smoky eyes they can see from the back row.' },
   { id: 'retro', name: 'Soda Shop Hop', client: 'The Cherry Counter', tags: ['retro'], colors: ['red', 'white', 'sky', 'black', 'pink', 'yellow'], tracks: ['swing'],
     brief: 'Two straws, one milkshake, and a full jukebox. Swing dresses, polka dots and a proper red lip.' },
   { id: 'winter', name: 'First Snow', client: 'Alpenglow Lodge', tags: ['winter'], colors: ['white', 'silver', 'sky', 'navy', 'burgundy', 'cream'], tracks: ['bells', 'waltz'],
-    brief: 'Snow is falling and the fire is lit. Long lines, icy satin and frosted eyes, then send them down the ice.' },
+    brief: 'Snow is falling and the fire is lit. Wrap cardigans, long gowns and frosted eyes, then send them down the ice.' },
   { id: 'candy', name: 'Sugar Rush', client: 'Pip & Plum Sweets', tags: ['candy'], colors: ['pink', 'fuchsia', 'lilac', 'yellow', 'sky', 'lime', 'white'], tracks: ['pop'],
     brief: 'Imagine the whole sweet shop got up and went for a walk. Dots, stripes, bright lips. Too much is just right.' },
+  { id: 'wild', name: 'Into the Wild', client: 'Canopy Trust', tags: ['wild'], colors: ['green', 'brown', 'gold', 'orange', 'lime', 'cream', 'teal'], tracks: ['jungle'],
+    brief: 'We protect the rainforest, and tonight it comes indoors. Field jackets, big flowers, earthy colors and a little mist.' },
+  { id: 'space', name: 'Orbit', client: 'The Lunar Society', tags: ['space'], colors: ['silver', 'white', 'violet', 'navy', 'black', 'teal'], tracks: ['synth'],
+    brief: 'What will we wear when we live up there? Show us shine, white boots, sharp suits and frosted eyes.' },
   { id: 'premiere', name: 'Premiere Night', client: 'The Majestic Cinema', tags: ['formal'], colors: ['black', 'gold', 'red', 'silver', 'white', 'navy', 'burgundy'], tracks: ['synth', 'waltz'],
-    brief: 'The cameras are waiting outside. We want long gowns, sequins, and one look that makes every photographer shout.' },
+    brief: 'The cameras are waiting outside. We want long gowns, sharp suits, and one look that makes every photographer shout.' },
   { id: 'royal', name: 'The Midnight Ball', client: 'The Palace of Bellamere', tags: ['royal'], colors: ['gold', 'violet', 'burgundy', 'navy', 'lilac', 'white', 'cream'], tracks: ['waltz'],
     brief: 'The biggest night of the year, and you have the last dance. Satin gowns in jewel colors. They will talk about it for a century.' }
 ];

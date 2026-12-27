@@ -4,12 +4,13 @@
  * Here the dress is dyed, the skin is matched to the model, the makeup goes on, and the head joins the body.
  *
  * Each picture has a data picture beside it.
- *   Bodies: red is how much of the pixel is dress. Green holds stripes (high half) and dots (low half), blue holds flowers.
+ *   Bodies: red is how much of the pixel is cloth: 128 to 255 on the main piece, 1 to 127 on the bottom piece. Green holds stripes (high half) and dots (low half), blue holds flowers.
  *   Heads: green is how much makeup, blue says which kind (80 lips, 160 eyeshadow, 240 blush).
  */
 
 const CELL = { w: 280, h: 880, across: 9 };
 const HEAD = { w: 264, h: 318, x: 8, across: 9 }; // x: where the head sits in a walk frame
+const THUMB = { w: 140, h: 440, frame: 7 };
 const CLOSE = { w: 720, h: 900 };
 const FRAMES = 18;
 const FEET = 0.95; // How far down each walk frame the floor is
@@ -64,7 +65,8 @@ function dye(image, map, x, y, w, h, look, skin) {
   const strength = [0, 0.8, 0.46, 0.2];
 
   for (let i = 0; i < info.length; i += 4) {
-    const cloth = info[i] / 255;
+    const bottom = info[i] < 128;
+    const cloth = bottom ? info[i] / 127 : (info[i] - 128) / 127;
     if (cloth > 0) {
       const light = px[i + 1] / 255;
       let print = 0;
@@ -73,7 +75,8 @@ function dye(image, map, x, y, w, h, look, skin) {
       if (fabric === 'stripes') print = (info[i + 1] >> 4) / 15;
       if (fabric === 'dots') print = (info[i + 1] & 15) / 15;
       if (fabric === 'floral') print = info[i + 2] / 255;
-      if (fabric === 'sequins') {
+      if (bottom) print = 1; // All second color
+      else if (fabric === 'sequins') {
         // Tiny mirrors, two pixels across. The pattern changes every frame, which is what makes it glitter.
         const col = (i / 4 % w) >> 1;
         const row = (i / 4 / w | 0) >> 1;
@@ -153,6 +156,16 @@ function look_close(look) {
   const all = wardrobe_of(look);
   if (!all.close) all.close = make_close(look);
   return all.close;
+}
+
+/** A small standing picture of a look, or null while it loads. */
+function look_thumb(look) {
+  const name = 'body_' + look.dress.item + '_thumb';
+  const parts = [name, name + '_map', 'head_' + look.model, 'head_' + look.model + '_map'].map(get_picture);
+  if (!parts.every(Boolean)) return null;
+  const body = dye(parts[0], parts[1], 0, 0, THUMB.w, THUMB.h, look, MODELS[look.model].skin);
+  body.getContext('2d').drawImage(dye(parts[2], parts[3], THUMB.frame * HEAD.w, 0, HEAD.w, HEAD.h, look), HEAD.x / 2, 0, HEAD.w / 2, HEAD.h / 2);
+  return body;
 }
 
 /** A small portrait for the casting board, made once and kept. */

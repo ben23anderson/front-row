@@ -49,7 +49,7 @@ function new_makeup(key) {
 
 /** A model in the simple black dress she arrives in. */
 function new_look(id) {
-  const dresses = Object.keys(DRESSES);
+  const dresses = ['slip', 'swing', 'gown'];
   const dress = dresses[Object.keys(MODELS).indexOf(id) % dresses.length];
   return { model: id, dress: { item: dress, color: 'black', color_2: 'white', fabric: 'crepe' }, makeup: new_makeup('fresh') };
 }
@@ -220,9 +220,12 @@ const panels = {
 
   clothes: function () {
     const d = design.looks[current].dress;
-    return tiles('item', d.item, DRESSES, 'dress') + '<h3>Color</h3>' + swatches('color', d.color, COLORS) +
+    const bottom = DRESSES[d.item].bottom;
+    // The second color goes on the pants or skirt, on the print, or on both
+    const second = [bottom, FABRICS[d.fabric].two ? FABRICS[d.fabric].name : ''].filter(Boolean).join(' and ').replace(/ and (.)/, function (all) { return all.toLowerCase(); });
+    return tiles('item', d.item, DRESSES, 'dress') + '<h3>' + (bottom ? 'Top color' : 'Color') + '</h3>' + swatches('color', d.color, COLORS) +
       '<h3>Fabric</h3>' + chips('fabric', d.fabric, FABRICS) +
-      (FABRICS[d.fabric].two ? '<h3>' + FABRICS[d.fabric].name + ' color</h3>' + swatches('color_2', d.color_2, COLORS) : '');
+      (second ? '<h3>' + second + ' color</h3>' + swatches('color_2', d.color_2, COLORS) : '');
   },
 
   makeup: function () {
@@ -270,7 +273,7 @@ function draw_thumbs() {
     const kind = canvas.dataset.thumb;
     const look = design.looks[current];
     if (kind === 'model') draw_portrait(canvas, key);
-    if (kind === 'dress') draw_part(canvas, make_frame(Object.assign({}, look, { dress: Object.assign({}, look.dress, { item: key }) }), 7), 0, 0, CELL.w, CELL.h, true);
+    if (kind === 'dress') draw_part(canvas, look_thumb(Object.assign({}, look, { dress: Object.assign({}, look.dress, { item: key }) })), 0, 0, THUMB.w, THUMB.h, true);
     if (kind === 'makeup') draw_face(canvas, look, new_makeup(key));
     if (kind === 'backdrop') { const ctx = fit_canvas(canvas); draw_backdrop(ctx, key, canvas.clientWidth, canvas.clientHeight, 2, 0); }
     if (kind === 'floor') {

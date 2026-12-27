@@ -9,9 +9,9 @@ Play: https://ben23anderson.github.io/front-row/
 
 ## What's in it
 
-- 8 themed invitations, from a garden party to a palace ball, plus an open studio with no brief
+- 12 themed invitations, from a garden party to a palace ball, plus an open studio with no brief
 - 14 models, softly illustrated, with recorded movement. Up to five walk in a show
-- 3 dresses with simulated fabric, in 20 colors and 6 fabrics and prints
+- 12 outfits: dresses, jackets, suits, knits, skirts and shorts, in 20 colors and 6 fabrics and prints. Bottoms take their own color
 - 9 makeup looks you can change part by part
 - 12 backdrops, 9 floors, 4 runway shapes, lights and effects
 - 10 original tracks played live by the browser, with speed and band controls

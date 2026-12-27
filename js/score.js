@@ -9,7 +9,7 @@ function fits(tags, theme) { return tags.some(function (tag) { return theme.tags
 function score_look(look, theme) {
   const dress = look.dress;
   const main = theme.colors.includes(dress.color);
-  const second = FABRICS[dress.fabric].two ? theme.colors.includes(dress.color_2) : main;
+  const second = FABRICS[dress.fabric].two || DRESSES[dress.item].bottom ? theme.colors.includes(dress.color_2) : main;
   return (fits(DRESSES[dress.item].tags, theme) ? 0.3 : 0.08) + (fits(FABRICS[dress.fabric].tags, theme) ? 0.3 : 0.08) + (main ? 0.25 : 0) + (second ? 0.15 : 0);
 }
 

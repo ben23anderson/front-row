@@ -1,6 +1,7 @@
-# Renders one dress on the shared body, or one model's head: a walk and a close-up, plus data pictures for each.
-#   _m: white where the dress is.   _p: on the dress, red/green/blue are stripes/dots/flowers; on the face, lips/eyeshadow/blush.
-import sys,os; from style import *
+# Renders one outfit, or one model's head: a walk and a close-up, plus data pictures for each.
+#   _m: white where a dress is; on ready-made clothes, red the top and green the bottom.
+#   _p: on cloth, red/green/blue are stripes/dots/flowers; on the face, lips/eyeshadow/blush.
+import sys,os; from outfits import *
 C=dict
 MODELS={
  'imani':C(face='Female_Party_02',skin=(.74,.62,.56),eye=(.36,.20,.10)),
@@ -18,7 +19,7 @@ MODELS={
  'hana':C(face='Sports_Female_02',eye=(.28,.15,.09)),
  'june':C(face='Female_Adult_12',hair=(.93,.42,.62),eye=(.45,.34,.66))}
 LENGTH={'slip':.98,'swing':.74,'gown':1.27}; ROUGH={'slip':.42,'swing':.52,'gown':.44}
-what,which=sys.argv[1:3]; test=len(sys.argv)>3; w='f_walk_self-assured'; kind=which if what=='body' else 'slip'
+what,which=sys.argv[1:3]; test=len(sys.argv)>3; w='f_walk_self-assured'; outfit=OUTFITS.get(which); kind=which if what=='body' and not outfit else 'slip'
 def picture(name,a):
     h,wd=a.shape[:2]; i=bpy.data.images.new(name,wd,h,float_buffer=False); i.colorspace_settings.name='Non-Color'
     q=np.ones((h,wd,4),np.float32); q[...,:3]=a[::-1]; i.pixels[:]=q.ravel(); i.pack(); return i
@@ -95,22 +96,44 @@ def cast(M):
     a3,s=person('Female_Party_02'); S=s.matrix_world; paint_shoes=s; keep(s,lambda c,m,uv:'body' in m and (S@c).z<.27)
     gain(s,tone(tex('Sports_Female_01','body'),SHIN)/tone(tex('Female_Party_02','body'),SHIN),(.262,.20)); attach(s,arm); shrink(body,lambda c:c.z<.27,.002); bpy.data.objects.remove(a3)
     return arm,body,h,s,head,g
-s=reset(); M=MODELS[which] if what=='head' else MODELS['hana']; arm,body,h,shoes,fl,g=cast(M)
-grey=(.78,.78,.78); mat=cloth_material('silk',grey,ROUGH[kind]); strap=cloth_material('strap',grey,ROUGH[kind]); d=dress(arm,body,kind,mat); halter(body,strap); strap_uv(body); pr=prints(); smile(arm,1.2); src,N=pose(arm,w)
-if what=='body': shapes=loop(simulate(arm,body,d,30,1,2*N),N,N+1,8)
-else: d.modifiers.remove(d.modifiers['cloth'])
+def dressed(O):
+    """A body in ready-made clothes, with no head, joined to the shared walk."""
+    arm,body=person(O['face']); W=body.matrix_world; mark=repaint(body,O)
+    i=img(tex(O['face'],'head')); wd,hh=i.size; pic=np.array(i.pixels[:]).reshape(hh,wd,4)
+    neck=lambda uv:.35<pic[int(uv.y*hh)%hh,int(uv.x*wd)%wd,0] and .15<uv.x<.85   # leave out long hair
+    keep(body,lambda c,m,uv:'opacity' not in m and ('head' not in m or 1.25<(W@c).z<1.5 and neck(uv))); trim(body)
+    g=tone(tex('Sports_Female_01','head'),NECK)/tone(tex(O['face'],'head'),NECK)
+    for m in body.data.materials:   # only the neck and chest are left of the head's own skin
+        if 'head' in m.name:
+            for n in m.node_tree.nodes:
+                if n.type=='TEX_IMAGE' and 'color' in n.image.name: i=n.image; q=np.array(i.pixels[:],np.float32).reshape(-1,4); q[:,:3]*=g; i.pixels[:]=q.ravel(); i.update(); i.pack()
+    shrink(body,lambda c:c.z>1.44,.006)
+    a2,h=person('Sports_Female_02'); H=h.matrix_world; keep(h,lambda c,m,uv:'body' not in m and (H@c).z>1.45); reshape(h); attach(h,arm); bpy.data.objects.remove(a2)
+    return arm,body,h,mark
+s=reset()
+if outfit:
+    arm,body,h,mark=dressed(outfit); body.modifiers['sub'].render_levels=1; pr=prints(); mark=picture('mark',mark); fl=None; g=[1,1,1]; mat=strap=None; src,N=pose(arm,w)
+else:
+    M=MODELS[which] if what=='head' else MODELS['hana']; arm,body,h,shoes,fl,g=cast(M)
+    grey=(.78,.78,.78); mat=cloth_material('silk',grey,ROUGH[kind]); strap=cloth_material('strap',grey,ROUGH[kind]); d=dress(arm,body,kind,mat); halter(body,strap); strap_uv(body); pr=prints(); smile(arm,1.2); src,N=pose(arm,w)
+    if what=='body': shapes=loop(simulate(arm,body,d,30,1,2*N),N,N+1,8)
+    else: d.modifiers.remove(d.modifiers['cloth'])
 studio()
 for o in bpy.data.objects:
     if o.type=='LIGHT' and o.location.y>0: o.data.energy*=.45
 s.world.node_tree.nodes['Background'].inputs[1].default_value=.55; print(what,which,'frames',N,flush=True)
 out=os.path.join(os.environ['RENDERS'],'%s_%s'%(what,which)); os.makedirs(out,exist_ok=True); open(out+'/skin.txt','w').write(' '.join('%.4f'%v for v in g)); slots=[]
 if what=='body':
-    h.visible_camera=False; seen=[body,shoes,d]
+    h.visible_camera=False; seen=[body] if outfit else [body,shoes,d]
 else:
     for o in (body,shoes,d): o.is_holdout=True
     seen=[h]
 for o in seen:
     for i,m in enumerate(o.data.materials):
+        if outfit:
+            on='body' in m.name; p=flat(m,(0,0,0),pr if on else None)
+            if on: t=p.node_tree; u=t.nodes.new('ShaderNodeUVMap'); k=t.nodes.new('ShaderNodeVectorMath'); k.operation='SCALE'; k.inputs['Scale'].default_value=1.25; pic=next(n for n in t.nodes if n.type=='TEX_IMAGE' and n.image==pr); t.links.new(u.outputs[0],k.inputs[0]); t.links.new(k.outputs[0],pic.inputs[0])
+            slots.append((o,i,m,flat(m,(0,0,0),mark if on else None),p)); continue
         cloth=m in (mat,strap); slots.append((o,i,m,flat(m,(1,1,1) if cloth else (0,0,0),None),flat(m,(0,0,0),pr if cloth else fl if 'head' in m.name else None)))
 def use(n):
     for q in slots: q[0].data.materials[q[1]]=q[2+n]
@@ -124,6 +147,6 @@ def shot(name,samples):
 if what=='head': s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x=.2; s.render.border_max_x=.8; s.render.border_min_y=.64; s.render.border_max_y=1
 for i in ([4] if test else range(18)):
     k=i*N//18; s.frame_set(N+1+k)
-    if what=='body': wear(d,shapes[k])
+    if what=='body' and not outfit: wear(d,shapes[k])
     p=arm.matrix_world@arm.pose.bones['Bip01 Pelvis'].head; camera((0,p.y,.875),1.95,440,880); shot('w%02d'%i,18)
 s.render.use_border=False; q=arm.matrix_world@arm.pose.bones['Bip01 Head'].head; camera((q.x,q.y,q.z-.08),.74,720,900,3); shot('close',36); print('done',flush=True)
