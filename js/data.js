@@ -142,7 +142,7 @@ const FORMATIONS = {
 const THEMES = [
   { id: 'garden', name: 'Garden Party', client: 'The Rosewater Conservatory', tags: ['garden'], colors: ['pink', 'white', 'green', 'lilac', 'yellow', 'cream'], tracks: ['bossa', 'waltz'],
     brief: 'Our roses are out and so are the teacups. Bring us soft colors, flowers everywhere, and skirts that catch the breeze.' },
-  { id: 'street', name: 'City Lights', client: 'Night Bus Magazine', tags: ['street'], colors: ['black', 'white', 'silver', 'red', 'navy', 'orange'], tracks: ['lofi', 'pop'],
+  { id: 'street', name: 'City Lights', client: 'Night Bus Magazine', tags: ['street'], colors: ['black', 'white', 'silver', 'red', 'navy', 'orange'], tracks: ['lofi'],
     brief: 'Dress the people we see from the top deck at midnight. Hoodies, good jackets, easy pants. Make the pavement jealous.' },
   { id: 'beach', name: 'Endless Summer', client: 'Hotel Marisol', tags: ['beach'], colors: ['sky', 'coral', 'white', 'yellow', 'teal', 'orange'], tracks: ['bossa', 'pop'],
     brief: 'The sun is going down and nobody wants to leave. We want easy dresses, stripes and sunset colors, with the sea right behind you.' },

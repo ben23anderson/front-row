@@ -101,7 +101,8 @@ def dressed(O):
     arm,body=person(O['face']); W=body.matrix_world; mark=repaint(body,O)
     i=img(tex(O['face'],'head')); wd,hh=i.size; pic=np.array(i.pixels[:]).reshape(hh,wd,4)
     neck=lambda uv:.35<pic[int(uv.y*hh)%hh,int(uv.x*wd)%wd,0] and .15<uv.x<.85   # leave out long hair
-    keep(body,lambda c,m,uv:'opacity' not in m and ('head' not in m or 1.25<(W@c).z<1.5 and neck(uv))); trim(body)
+    stray=lambda c,m:c.z>1.505 or 'head' in m and c.z>1.45 and (abs(c.x)>.06 or c.z>1.47 and abs(c.x)>.04)   # earrings and curls
+    keep(body,lambda c,m,uv:'opacity' not in m and ('head' not in m or 1.25<(W@c).z<1.5 and neck(uv)) and not stray(W@c,m)); trim(body)
     g=tone(tex('Sports_Female_01','head'),NECK)/tone(tex(O['face'],'head'),NECK)
     for m in body.data.materials:   # only the neck and chest are left of the head's own skin
         if 'head' in m.name:
